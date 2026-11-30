@@ -5,4 +5,5 @@
 | 자료 | 링크 또는 파일 | 상태 |
 |---|---|---|
 | 발표 자료 | [UXPRESSO_발표자료.pdf](UXPRESSO_발표자료.pdf) (10쪽) · 원본 [deck/deck.html](deck/deck.html) | 초안 — 팀 검토 전 |
+| Handoff | [UXPRESSO_Handoff.pdf](UXPRESSO_Handoff.pdf) (Figma 섹션 0~4) | 2026-11-30 추가 |
 | 시연 시나리오 | | 미작성 |
