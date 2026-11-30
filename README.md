@@ -8,22 +8,148 @@
 
 팀: **UXPRESSO**
 
-## 실행
+## 시연
+
+- 배포 사이트: https://hk06-uxpresso.onrender.com/ (음성 주문은 브라우저에서 마이크 권한을 허용해야 합니다)
+
+## 실행 방법
+
+### 1. 준비
+
+- **Node.js 20 이상**이 필요합니다. 버전 확인: `node -v`
+  - `.env` 파일을 읽어 실행하는 방법(아래 3-2)은 **Node.js 20.6 이상**에서 됩니다.
+- 저장소를 받은 뒤 의존성을 설치합니다. 음성 주문에 쓰는 `ws`, `@google/genai` 두 가지가 설치됩니다.
 
 ```bash
-npm start     # http://localhost:3000
+git clone https://github.com/forethinkfi/HK06_UXPRESSO.git
 ```
+
+```bash
+cd HK06_UXPRESSO
+```
+
+```bash
+npm install
+```
+
+### 2. 터치 주문만 실행하기 (API 키 없이)
+
+```bash
+npm start
+```
+
+http://localhost:3000 에 접속하면 키오스크 v6 화면(`/v6/index.html`)이 열립니다.
+
+**API 키가 없어도 터치 주문 전체(메뉴 → 옵션 → 주문서 → 결제 → 완료)는 그대로 됩니다.** 이때 "음성으로 주문하기"를 누르면 서버가 `MISSING_API_KEY`를 보내고, 화면에 "지금은 음성 주문을 쓸 수 없어요. 화면에서 눌러 주문해 주세요."가 나옵니다. 오류가 아니라 키가 없을 때의 정상 동작이며, 담은 메뉴는 그대로 남습니다.
+
+### 3. 음성 주문까지 실행하기 (Gemini API 키 필요)
+
+#### 3-1. Gemini API 키 발급
+
+1. [Google AI Studio](https://aistudio.google.com/apikey)에 Google 계정으로 로그인합니다.
+2. **Create API key**(API 키 만들기)를 눌러 키를 만들고 복사합니다.
+3. 사용량과 요금은 Google AI Studio 계정의 결제 설정과 요금제를 따릅니다. 크레딧이 없으면 음성 주문이 연결되지 않습니다(아래 [문제 해결](#음성-주문-문제-해결)).
+
+> **API 키는 비밀번호처럼 다뤄 주세요.** README, 코드, 이슈, 채팅, 커밋 어디에도 실제 키를 넣지 마세요. 키는 서버에서만 쓰이고 브라우저로는 보내지 않습니다.
+
+#### 3-2. 키를 넣고 실행
+
+서버는 `GEMINI_API_KEY` 환경변수에서 키를 읽습니다(`GOOGLE_API_KEY`도 인식). 아래 방법 중 하나를 고르세요. `<발급받은 키>` 자리에 실제 키를 넣습니다.
+
+**macOS · Linux (터미널)**
+
+```bash
+GEMINI_API_KEY="<발급받은 키>" npm start
+```
+
+**Windows PowerShell**
+
+```powershell
+$env:GEMINI_API_KEY="<발급받은 키>"; npm start
+```
+
+PowerShell에서 설정한 값은 그 창을 닫으면 사라집니다. 새 창에서는 다시 설정해 주세요.
+
+**`.env` 파일 사용 (macOS · Windows 공통, Node.js 20.6 이상)**
+
+1. `.env.example`을 복사해 `.env` 파일을 만듭니다.
+   - macOS: `cp .env.example .env`
+   - Windows PowerShell: `Copy-Item .env.example .env`
+2. `.env`를 열어 `GEMINI_API_KEY=` 뒤에 키를 넣습니다.
+3. **`npm start`가 아니라** 아래 명령으로 실행합니다.
+
+```bash
+node --env-file=.env server.js
+```
+
+> **주의:** 이 서버는 `.env` 파일을 자동으로 읽지 않습니다. `.env`를 만들어도 `npm start`로 실행하면 키가 없는 상태로 열립니다. `.env`는 `.gitignore`에 들어 있어 GitHub에 올라가지 않지만, 올리기 전에 `git status`에 `.env`가 보이지 않는지 확인해 주세요. `.env.example`에는 이름만 두고 값은 비워 둡니다.
+
+#### 3-3. 키가 적용됐는지 확인
+
+서버를 켠 상태에서 http://localhost:3000/api/live/health 를 열어 봅니다.
+
+| 항목 | 정상 값 | 아닐 때 |
+|---|---|---|
+| `keyConfigured` | `true` | 키가 서버에 전달되지 않았습니다. 3-2를 다시 확인해 주세요 |
+| `modelStatus.supportsLive` | `true` | 키 권한이나 모델 이름을 확인해 주세요 |
+
+`keyConfigured: true`는 키가 **입력됐다**는 뜻이고, 키가 유효한지는 실제로 음성 주문을 시작해야 알 수 있습니다.
+
+### 4. 그 밖의 주소
 
 | 주소 | 내용 |
 |---|---|
-| `/` | 키오스크 v6 시안 (`/v6/index.html`로 이동) |
+| `/` | 키오스크 v6 (현행, `/v6/index.html`로 이동) |
+| `/api/live/health` | 음성 주문 상태 확인 (키 설정 여부, 모델 상태) |
 | `/index.html` | 이전 키오스크 프로토타입 |
-| `/?debug=1` | 터치 수·경과 시간·도움 호출 횟수 표시 (사용성 테스트 기록용) |
-| `/screens.html` | 개선 시안 보드 — 핵심 화면 14장을 한눈에 보기 (누르면 해당 상태의 프로토타입이 열림) |
-| `/?demo=이름` | 특정 화면 상태로 바로 열기: `start` `pre` `menu` `filter` `mode` `detail` `cart` `confirm` `pay-coupon` `pay-unusable` `pay-fail` `pay-pending` `done` `help` |
+| `/?debug=1` | 이전 프로토타입: 터치 수·경과 시간·도움 호출 횟수 표시 (사용성 테스트 기록용) |
+| `/screens.html` | 이전 프로토타입 시안 보드 — 핵심 화면 14장 (누르면 해당 상태가 열림) |
+| `/?demo=이름` | 이전 프로토타입의 특정 화면 바로 열기: `start` `pre` `menu` `filter` `mode` `detail` `cart` `confirm` `pay-coupon` `pay-unusable` `pay-fail` `pay-pending` `done` `help` |
 | `/kit.html` | UXPRESSO Kiosk UI Kit — 버튼 6종 × 4상태 |
 
-Node.js 18 이상이면 되고, 설치할 패키지는 없습니다.
+### 5. 환경변수 전체
+
+| 이름 | 필수 | 설명 |
+|---|---|---|
+| `GEMINI_API_KEY` | 음성 주문 시 | Gemini API 키. 서버에만 저장 |
+| `PORT` | 선택 | 서버 포트 (기본 3000) |
+| `GEMINI_LIVE_MODEL` | 선택 | 모델 이름 (기본 `gemini-3.8-live`) |
+| `GEMINI_LIVE_VOICE` | 선택 | 목소리 (기본 `Kore`) |
+| `LIVE_ENABLED` | 선택 | `false`면 음성 주문을 끕니다 (터치 주문만) |
+| `LIVE_ALLOWED_ORIGINS` · `LIVE_MAX_SESSIONS` · `LIVE_MAX_PER_IP` · `LIVE_SESSIONS_PER_HOUR` · `LIVE_MAX_SECONDS` · `LIVE_IDLE_SECONDS` | 선택 | 접속 보호 한도 (기본값은 [`.env.example`](.env.example) 주석 참고) |
+
+## 음성 주문 (Gemini Live)
+
+PRD v3의 **선택 기능**으로, Google Gemini Live에 실제로 연결된 실시간 음성 주문입니다. 터치만으로도 전체 주문이 됩니다.
+
+- "아이스 아메리카노 두 잔"처럼 말하면 **서버가 메뉴 데이터로 먼저 확인**한 뒤 화면 장바구니에 담습니다. 없는 메뉴·온도·옵션, 한 줄 9잔 초과는 담지 않고 이유를 말합니다.
+- AI는 **실제 장바구니에 담긴 결과를 받은 뒤에만** 말합니다. 음성으로 담은 것과 터치로 담은 것은 같은 장바구니입니다.
+- 주문 취소는 AI가 지우지 않고 화면의 확인 창을 띄웁니다.
+- **결제·쿠폰·적립은 음성으로 하지 않습니다.** 주문서 화면부터 마이크가 꺼집니다.
+- 한국어·영어·중국어·일본어로 대화할 수 있고, 화면 글자는 한국어로 유지됩니다.
+- 음성 입력창(텍스트 입력)이나 모의 입력 버튼은 없습니다.
+
+구조, 배포 설정, 로그로 원인 구분하는 법: [docs/ai-integration.md](docs/ai-integration.md)
+
+### 음성 주문 문제 해결
+
+| 화면 안내 | 원인 | 해결 방법 |
+|---|---|---|
+| "지금은 음성 주문을 쓸 수 없어요." | 키가 없음(`MISSING_API_KEY`), 키가 잘못됨·권한 없음(`AUTH`), 모델 문제 | `/api/live/health`에서 `keyConfigured`를 확인하고 3-2대로 키를 넣어 다시 실행합니다. 키가 맞다면 Google AI Studio에서 키 상태를 확인합니다 |
+| "음성 주문을 지금은 이용할 수 없어요." (다시 말하기 버튼 없음) | **Gemini 크레딧 소진**(`BILLING`) | 다시 시도해도 해결되지 않습니다. Google AI Studio 결제 설정에서 크레딧·결제 수단을 확인합니다. 그동안 터치로 주문할 수 있습니다 |
+| "음성 주문이 많이 몰려 있어요." | 사용량 한도(`QUOTA`) | 잠시 후 다시 시도합니다 |
+| "음성 연결이 끊겼어요." | 네트워크·WebSocket 끊김(`SOCKET`) | "다시 말하기"를 누릅니다. 회사·학교 네트워크라면 WebSocket이 막혀 있는지 확인합니다 |
+| "마이크를 쓸 수 없어요." | 브라우저 마이크 권한 거부 | 주소창의 권한 설정에서 마이크를 허용합니다. 마이크는 `localhost` 또는 HTTPS 주소에서만 동작합니다 |
+
+모든 경우에 담은 메뉴는 그대로 남고, "화면에서 선택하기"로 터치 주문을 이어갈 수 있습니다. 서버 로그와 브라우저 진단으로 더 자세히 구분하는 방법은 [docs/ai-integration.md](docs/ai-integration.md#음성이-안-들릴-때-render에서-구분하는-법)에 있습니다.
+
+### 테스트 (API 키 불필요)
+
+```bash
+npm test
+```
+
+가짜 Gemini Live로 서버 85개 항목을 확인합니다. 실제 Gemini 응답 품질과 실제 마이크로 하는 음성 주문은 자동 테스트로 확인하지 않았습니다.
 
 ## 디자인 전략
 
@@ -32,6 +158,8 @@ Node.js 18 이상이면 되고, 설치할 패키지는 없습니다.
 - **DECIDE** 확신을 가지고 선택하다 — 언제든 수정 가능, 주문 확인 전 전체 내역 제공
 
 ## 화면과 흐름
+
+> 아래는 **이전 프로토타입(`/index.html`)** 기준 설명입니다. 현행 키오스크 v6는 시작(돌아가는 8개 메뉴·음성으로 주문하기) → 메뉴 → 상세·옵션 → 주문서(매장/포장) → 할인·적립 + 결제 수단 → 결제 처리 → 완료(주문번호·영수증) 순서입니다. 쿠폰 입력은 v6에 없습니다.
 
 주문 방식 선택 → 메뉴 탐색 → 메뉴 상세·옵션 → 장바구니 → 주문 확인 → 쿠폰·결제 → 주문 완료
 
@@ -51,6 +179,15 @@ Node.js 18 이상이면 되고, 설치할 패키지는 없습니다.
 공통 원칙: 재촉 문구·대기 인원 표시 없음, 필터·카테고리 모두 강제하지 않음, 이전 화면으로 돌아가도 주문 내용 유지, 선택 상태는 색상 + 체크 + 테두리로 표현.
 
 ## API
+
+음성 주문(서버 ↔ Gemini Live):
+
+| Method | Endpoint | 설명 |
+|---|---|---|
+| WebSocket | `/api/live` | 음성 주문 연결. 키가 없으면 `MISSING_API_KEY`를 보내고 닫힘 |
+| GET | `/api/live/health` | 음성 주문 상태 (`keyConfigured`, `modelStatus` 등). 키 값은 응답에 포함되지 않음 |
+
+메뉴·쿠폰·결제 API:
 
 자체 테스트 API이며 메가MGC커피의 공식 API가 아닙니다.
 
@@ -86,21 +223,25 @@ API 호출이 실패하면 `data/menus.json` 기본 데이터로 자동 전환�
 ## 구조
 
 ```
-server.js          정적 파일 + 메뉴 API (의존성 없음)
-data/menus.json    테스트 메뉴 데이터
-data/coupons.json  테스트 쿠폰 정책 데이터
-data/payments.json 테스트 결제 수단 데이터
-public/index.html  키오스크 진입 페이지
-public/app.js      화면·상태·인터랙션
-public/style.css   디자인 토큰·컴포넌트 스타일
-public/kit.html    버튼 UI Kit
-public/screens.html 시안 보드 (iframe으로 ?demo= 화면 모음)
-docs/              요구사항·디자인 시스템·API 문서, 리서치(research/), 회의록(meetings/), 발표 자료(presentation/)
-CONTRIBUTING.md    자료 올리는 위치·브랜치 규칙
-CLAUDE.md          Claude Code 작업 가이드
+server.js            정적 파일 + 메뉴·모의 결제 API + 음성 주문 WebSocket(/api/live)
+lib/live-kiosk.js    Gemini Live 연결, 메뉴 검증, 주문 도구
+lib/live-guard.js    음성 접속 보호 (Origin·동시 접속·시간 제한)
+lib/catalog.js       음성 주문 검증용 메뉴 목록 (public/v6/menu-data.json 기준)
+public/v6/           키오스크 v6 (현행, / 주소로 열림)
+public/v6/live-adapter.js  음성 주문을 v6 장바구니·화면 이동으로 연결
+public/live-client.js      브라우저 음성 엔진 (마이크·재생·WebSocket)
+public/index.html · app.js · style.css  이전 키오스크 프로토타입
+public/kit.html      버튼 UI Kit
+public/screens.html  이전 프로토타입 시안 보드 (iframe으로 ?demo= 화면 모음)
+data/                테스트 데이터 (메뉴·쿠폰·결제, ai/)
+scripts/             테스트 (npm test, 브라우저 E2E)
+.env.example         환경변수 이름 목록 (값은 비워 둠, 자동으로 읽지 않음)
+docs/                요구사항·디자인 시스템·API·음성 주문 문서, 리서치, 회의록, 발표 자료
+CONTRIBUTING.md      자료 올리는 위치·브랜치 규칙
+CLAUDE.md            Claude Code 작업 가이드
 ```
 
-매장별로 조정할 값은 `public/app.js` 상단의 `PICKUP_TEXT`(수령 안내 문구), `RETURN_MS`(자동 복귀 시간)입니다.
+매장별로 조정할 값: v6는 `public/v6/app.js` 상단의 `IDLE_MS`(미사용 판단 시간)·`GRACE_S`(종료 안내 유예), 이전 프로토타입은 `public/app.js` 상단의 `PICKUP_TEXT`(수령 안내 문구)·`RETURN_MS`(자동 복귀 시간)입니다.
 
 ## 디자인 시스템 (UXPRESSO — Kiosk UI Kit)
 
@@ -110,7 +251,7 @@ CLAUDE.md          Claude Code 작업 가이드
 
 - 메뉴 이미지는 실제 제품 사진이 아닌 컵 일러스트이고, 가격·설명은 예시입니다.
 - 기존 키오스크(AS-IS) 재현 화면, UI Audit, 사용성 테스트 결과는 포함하지 않았습니다.
-- 챗봇형 자연어 검색·AI 질의응답은 넣지 않았습니다. PRD v3에 따라 **음성 주문(모의 입력)** 을 선택 기능으로 추가했습니다(결제·쿠폰은 항상 직접 터치, 실제 음성 인식 없음). 자세한 범위는 [docs/prd-v3-summary.md](docs/prd-v3-summary.md)
+- 챗봇형 자연어 검색·AI 질의응답은 넣지 않았습니다. PRD v3에 따라 **음성 주문(Gemini Live 실시간 연결)** 을 선택 기능으로 넣었습니다. 결제·쿠폰·적립은 항상 직접 터치합니다. 실제 Gemini 응답 품질과 실제 마이크 환경은 자동 테스트로 검증하지 않았습니다. 범위: [docs/prd-v3-summary.md](docs/prd-v3-summary.md) · 구조: [docs/ai-integration.md](docs/ai-integration.md)
 - 쿠폰·결제는 모두 모의이며, 쿠폰 번호는 화면의 안내 문구에 있는 테스트 번호만 동작합니다.
 - 사전 주문 수령 플로우는 없습니다. '픽업하기'는 실제 포장 기능으로 가정해 **포장하기**로 표기했습니다.
 
