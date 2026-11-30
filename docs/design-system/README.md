@@ -4,9 +4,9 @@
 
 | 문서 | 내용 |
 |---|---|
-| [uxpresso-design-system-v6.md](uxpresso-design-system-v6.md) | **DS v6.0** (팀 원문, designoh) — 원칙, 브랜드 보존 규칙, 컬러, 타이포, 간격, 상태 모델, 컴포넌트, 접근성 |
+| [design-system.md](design-system.md) | **DS v6.0** (팀 원문, designoh) — 원칙, 브랜드 보존 규칙, 컬러, 타이포, 간격, 상태 모델, 컴포넌트, 접근성 |
 | [voice-cta-states.md](voice-cta-states.md) | 음성 주문 CTA 상태 5종 + Hidden |
-| [assets/uxpresso-v2/](assets/uxpresso-v2/README.md) | UXPRESSO V2 로고·카테고리 아이콘 원본 |
+| [assets/](assets/README.md) | UXPRESSO V2 로고·카테고리 아이콘 원본 |
 
 이전 버전(1차 Kit, 2차 DS, 팀 원문 v1·v2, mega-ver.2의 v7.1)과 **버전별 변경·의사결정 기록**은 [../archive/design-system/](../archive/design-system/README.md)에 있습니다.
 

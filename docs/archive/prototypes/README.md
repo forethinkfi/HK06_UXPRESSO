@@ -27,7 +27,7 @@ Claude Design 캔버스에서 만든 초기 프로토타입용 화면 12장(Main
 
 ## v2-I 앱 (첫 화면 교체안)
 
-v2-I 시안을 앱의 첫 화면(`public/index.html`)으로 서비스하는 안입니다. 시안 자체는 v6의 레이아웃 원본이라 [../../prototype/v2-i/](../../prototype/v2-i/README.md)에 현행 자료로 두었습니다. 첫 화면 교체는 `main`에 반영하지 않았습니다.
+v2-I 시안을 앱의 첫 화면(`public/index.html`)으로 서비스하는 안입니다. 시안 자체는 v6의 레이아웃 원본이라 [../../prototype/source-design/](../../prototype/source-design/README.md)에 현행 자료로 두었습니다. 첫 화면 교체는 `main`에 반영하지 않았습니다.
 
 - **코드 위치:** 브랜치 `feat/v2-i-prototype-app` (`cf6c887`, PR #11 열림) → 정리 뒤 태그 `archive/feat-v2-i-prototype-app`
 

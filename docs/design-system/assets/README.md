@@ -1,6 +1,6 @@
 # UXPRESSO V2 시안 원본과 로고·아이콘 분리본
 
-팀이 전달한 `UXPRESSO_V2_original_2.svg`와, 그 안에서 로고·아이콘 요소만 따로 잘라낸 SVG·PNG입니다.
+팀이 전달한 시안 원본 `uxpresso-logo-original.svg`(전달받을 때 파일 이름: `UXPRESSO_V2_original_2.svg`)와, 그 안에서 로고·아이콘 요소만 따로 잘라낸 SVG·PNG입니다.
 
 > 비공식 프로젝트의 시안 자료입니다. 시안 속 "MEGA COFFEE" 표기는 공식 로고 이미지가 아닙니다.
 
@@ -8,8 +8,8 @@
 
 | 파일 | 내용 |
 |---|---|
-| [`UXPRESSO_V2_original_2.svg`](UXPRESSO_V2_original_2.svg) | **전달받은 원본 그대로** (수정 없음, 바이트 단위로 동일) |
-| [`UXPRESSO_V2_original_2.png`](UXPRESSO_V2_original_2.png) | 원본을 4배(1360×1760)로 렌더링한 미리보기 |
+| [`uxpresso-logo-original.svg`](uxpresso-logo-original.svg) | **전달받은 원본 그대로** (수정 없음, 바이트 단위로 동일) |
+| [`uxpresso-logo-original.png`](uxpresso-logo-original.png) | 원본을 4배(1360×1760)로 렌더링한 미리보기 |
 
 원본은 키오스크 시작 화면 일러스트(`오늘의 한 잔.`, 카테고리 6개 원형 아이콘, 가운데 컵, `말로 주문하기` 버튼, `전체 메뉴`·`쿠폰 · 빠른 주문` 버튼)이고, 규격은 340×440입니다.
 

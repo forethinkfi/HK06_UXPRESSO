@@ -11,7 +11,7 @@
 | [process.md](process.md) | **제작 과정** — 리서치부터 v6·음성 주문까지 단계별 결과물 |
 | [research/](research/README.md) | AS-IS 분석, 현장 화면 재구성, UI 감사, 레퍼런스, 사용성 테스트 |
 | [personas/](personas/README.md) | 페르소나·여정 지도 |
-| [prd/](prd/prd-v3.0.md) | 현행 PRD v3.0, 요약·구현 매핑, 요구사항 |
+| [prd/](prd/prd.md) | 현행 PRD v3.0, 요약·구현 매핑, 요구사항 |
 | [design-system/](design-system/README.md) | 현행 디자인 시스템 DS v6.0, 음성 CTA 상태, 로고·아이콘 |
 | [prototype/](prototype/README.md) | 현행 키오스크 v6 설명, 원본 시안 v2-I |
 | [api/](api/README.md) | 모의 API, 음성 주문(Gemini Live) 구조·배포 설정 |
@@ -37,8 +37,8 @@
 | 문서 | 내용 |
 |---|---|
 | [personas/](personas/README.md) | 페르소나 2명과 여정 지도 |
-| [prd/prd-v3.0.md](prd/prd-v3.0.md) | **현행 PRD v3.0** (팀 제공) — 음성 주문·세션 정책 |
-| [prd/prd-v3-summary.md](prd/prd-v3-summary.md) | PRD v3.0 요약과 구현/미구현 매핑 |
+| [prd/prd.md](prd/prd.md) | **현행 PRD v3.0** (팀 제공) — 음성 주문·세션 정책 |
+| [prd/prd-summary.md](prd/prd-summary.md) | PRD v3.0 요약과 구현/미구현 매핑 |
 | [prd/requirements.md](prd/requirements.md) | 요구사항 요약 |
 | [archive/prd/](archive/README.md#폴더) | PRD 원문 Ver. 2.0, mega-ver.2용 PRD v3.1 (보관) |
 
@@ -55,7 +55,7 @@
 | 문서·주소 | 내용 |
 |---|---|
 | [prototype/](prototype/README.md) | 키오스크 v6 화면 흐름·코드 구성 |
-| [prototype/v2-i/](prototype/v2-i/README.md) | v6의 원본 시안 v2-I (캔버스 소스, 단독 프로토타입, HTML 화면 35장) |
+| [prototype/source-design/](prototype/source-design/README.md) | v6의 원본 시안 v2-I (캔버스 소스, 단독 프로토타입, HTML 화면 35장) |
 | [api/](api/README.md) | 메뉴·결제 모의 API와 테스트 시나리오 |
 | [api/ai-integration.md](api/ai-integration.md) | 음성 주문 구조, Render 배포 설정, 문제 구분법 |
 | [api/ai-menu-price-comparison.md](api/ai-menu-price-comparison.md) | AI용 메뉴 목록과 키오스크 메뉴의 가격 차이 보고 |

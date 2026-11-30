@@ -26,7 +26,7 @@ UXPRESSO(비공식) 키오스크 프로토타입이 어떤 순서로 만들어�
 - PRD v3.0에서 음성 주문(선택 기능)과 세션 정책(미사용 120초 → 60초 안내)을 추가했습니다.
 - 챗봇형 자연어 검색·AI 질의응답은 범위에서 빼고, 허용된 의도만 기존 화면으로 연결하기로 했습니다.
 
-결과물: [personas/](personas/README.md) · [prd/prd-v3.0.md](prd/prd-v3.0.md) · [prd/prd-v3-summary.md](prd/prd-v3-summary.md) · 원문 Ver. 2.0은 [archive/prd/](archive/README.md#폴더)
+결과물: [personas/](personas/README.md) · [prd/prd.md](prd/prd.md) · [prd/prd-summary.md](prd/prd-summary.md) · 원문 Ver. 2.0은 [archive/prd/](archive/README.md#폴더)
 
 ## 3. 디자인 시스템 — 어떤 규칙으로 만들 것인가
 
@@ -51,7 +51,7 @@ UXPRESSO(비공식) 키오스크 프로토타입이 어떤 순서로 만들어�
 - 프로모션·오비트 메인·메뉴 서브카테고리·영수증 발행을 담은 시안을 만들고, 메뉴 192개 데이터와 생성 도구를 정리했습니다.
 - Figma로 옮기기 좋은 HTML 화면 35장과 단독 실행 프로토타입을 만들었습니다.
 
-결과물: [prototype/v2-i/](prototype/v2-i/README.md)
+결과물: [prototype/source-design/](prototype/source-design/README.md)
 
 ## 6. 키오스크 v6 + DS v6.0 — 시안을 동작하는 화면으로
 

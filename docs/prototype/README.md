@@ -41,7 +41,7 @@
 
 | 자료 | 내용 |
 |---|---|
-| [v2-i/](v2-i/README.md) | v6 레이아웃의 원본 시안 v2-I — 캔버스 소스, 단독 실행 프로토타입(`prototype/`), Figma로 옮기기 좋은 HTML 화면 35장(`html/`), 메뉴 데이터 생성 도구 |
+| [source-design/](source-design/README.md) | v6 레이아웃의 원본 시안 v2-I — 캔버스 소스, 단독 실행 프로토타입(`prototype/`), Figma로 옮기기 좋은 HTML 화면 35장(`html/`), 메뉴 데이터 생성 도구 |
 | [Figma 시안](https://www.figma.com/design/RPhFB3P8rftlJ1k0E9QmA7/UXPRESSO--%EC%9C%A0%EC%97%91%EC%8A%A4%ED%94%84%EB%A0%88%EC%86%8C-%ED%8C%80---%EC%B9%B4%ED%8E%98-%ED%82%A4%EC%98%A4%EC%8A%A4%ED%81%AC-%EA%B0%9C%EC%84%A0?node-id=0-1) | 팀 Figma 파일 (Figma 계정 필요) |
 | [../design-system/](../design-system/README.md) | 현행 디자인 시스템 DS v6.0 |
 

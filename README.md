@@ -47,7 +47,7 @@ UXPRESSO는 세로형(1080×1920) 키오스크에서 이 부담을 줄이는 인
 | 단계 | 한 일 | 결과물 |
 |---|---|---|
 | 리서치 | 매장 영상으로 AS-IS 주문 플로우 재구성(28화면·8화면), UI Audit, 모바일 앱 레퍼런스 | [research/](docs/research/README.md) |
-| 페르소나·기획 | 페르소나 2명·여정 지도, PRD v2.0 → v3.0 | [personas/](docs/personas/README.md) · [prd/](docs/prd/prd-v3.0.md) |
+| 페르소나·기획 | 페르소나 2명·여정 지도, PRD v2.0 → v3.0 | [personas/](docs/personas/README.md) · [prd/](docs/prd/prd.md) |
 | 디자인 시스템 | 1차 Kit → 2차 DS → **DS v6.0** | [design-system/](docs/design-system/README.md) |
 | 프로토타입 | 초기 키오스크 → 시안 v2-I → **키오스크 v6** | [prototype/](docs/prototype/README.md) |
 | 음성 주문 | AI Lab 실험 → AI Studio → v6 통합 | [api/ai-integration.md](docs/api/ai-integration.md) |

@@ -1,6 +1,6 @@
 # UXPRESSO PRD v3.1 — `mega-ver.2` 구현 기준
 
-> **보관 문서(현행 아님).** `mega-ver.2` 브랜치(`cf9209c`, designoh)에서 그대로 복사한 PRD v3.1(mega-ver.2 재구성안 기준)입니다. 문서 안 링크는 그 커밋의 파일을 가리킵니다. 현행 PRD: [../../prd/prd-v3.0.md](../../prd/prd-v3.0.md)
+> **보관 문서(현행 아님).** `mega-ver.2` 브랜치(`cf9209c`, designoh)에서 그대로 복사한 PRD v3.1(mega-ver.2 재구성안 기준)입니다. 문서 안 링크는 그 커밋의 파일을 가리킵니다. 현행 PRD: [../../prd/prd.md](../../prd/prd.md)
 
 > 메가MGC커피 셀프오더 키오스크 UX/UI 개선 **비공식** 프로토타입.
 > 이 문서는 [PRD v3.0](https://github.com/forethinkfi/HK06_UXPRESSO/blob/cf9209c074c8b23e5ce4f4707d53f2bef3c89a13/docs/prd-v3.0.md)(팀 원문)을 바탕으로 **지금 실제로 만들어진 것**과 팀 요청으로 바뀐 결정을 정리한다.

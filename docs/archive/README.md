@@ -25,7 +25,7 @@
 | 2차 디자인 시스템 | 메가MGC커피 모바일 UI 레퍼런스 기반 토큰·컴포넌트(01~08) — 초기 프로토타입에 적용 | 대체됨 → [design-system/ds-2nd/](design-system/ds-2nd/README.md) |
 | 팀 원문 DS v1.0 · v2.0 | 음성·세션 중심(v1), 브랜드 중심(v2) | 보관 → [design-system/originals/](design-system/originals/) |
 | 540×960 참고 시안 레이아웃 | 메뉴·결제 화면 재구성 (PR #9) | 초기 프로토타입에 반영, 이후 v6로 대체 |
-| 시안 v2-I | 프로모션·오비트 메인·영수증 | **v6의 레이아웃 원본** → [../prototype/v2-i/](../prototype/v2-i/README.md) |
+| 시안 v2-I | 프로모션·오비트 메인·영수증 | **v6의 레이아웃 원본** → [../prototype/source-design/](../prototype/source-design/README.md) |
 | **DS v6.0 + 키오스크 v6** | 브랜드 보존 Refinement | **현행** → [../design-system/](../design-system/README.md) |
 | mega-ver.2 재구성 + DS v7.1 | v6.0을 바탕으로 한 별도 재구성안 | 현행 아님 → [prototypes/README.md#mega-ver2-재구성](prototypes/README.md#mega-ver2-재구성) |
 
@@ -53,10 +53,10 @@
 | `backup/ai-studio-1126` | AI Studio 원본 백업 | `hk06_uxpresso.zip`(2026-11-26) 소스를 `231e90f` 위에 보관 | **유지** (원본 백업) | 브랜치 | — | `8da554a` | 원본 보관 | — |
 | `integration/final-ai` | 음성 주문 최종 통합 작업 | `main`과 같은 커밋 | **유지 (확인 필요)** — Render 배포 브랜치일 수 있음 | 브랜치 | `archive/integration-final-ai` | `4d5d24b` | 전부 반영 | `git checkout -b integration/final-ai archive/integration-final-ai` |
 | `mega-ver.2` | v6.0 기반 별도 재구성안 | public 전체 재구성(32커밋), DS v7.1, PRD v3.1, refinement v2.1 | **유지 (팀 확인 필요)** — designoh 진행 작업 | 브랜치 · 문서는 [design-system/mega-ver2/](design-system/mega-ver2/), [prd/](prd/) | `archive/mega-ver.2` | `cf9209c` | 문서만 보관, 화면 미반영 | `git checkout -b mega-ver.2 archive/mega-ver.2` |
-| `feat/v2-i-prototype-app` | v2-I 시안을 앱 첫 화면으로 서비스 | `public/index.html` 교체, `.figma/make`, v6 수정 병합 | **유지** — PR #11 열림 | 브랜치 · 시안 문서는 `docs/prototype/v2-i/` | `archive/feat-v2-i-prototype-app` | `cf6c887` | 문서 부분만 반영 (서비스 교체는 미반영) | `git checkout -b feat/v2-i-prototype-app archive/feat-v2-i-prototype-app` |
+| `feat/v2-i-prototype-app` | v2-I 시안을 앱 첫 화면으로 서비스 | `public/index.html` 교체, `.figma/make`, v6 수정 병합 | **유지** — PR #11 열림 | 브랜치 · 시안 문서는 `docs/prototype/source-design/` | `archive/feat-v2-i-prototype-app` | `cf6c887` | 문서 부분만 반영 (서비스 교체는 미반영) | `git checkout -b feat/v2-i-prototype-app archive/feat-v2-i-prototype-app` |
 | `docs/add-personas` | 페르소나·여정 지도, AS-IS UI 감사 | `personas.md`, 이미지, `as-is-ui-audit.md`, `kiosk-ui-png/` | 종료 — 정리 브랜치에 병합 (PR #4) | `docs/personas/`, `docs/research/` | `archive/docs-add-personas` | `a29568e` | 반영 (`kiosk-ui-png/`는 `docs/research/as-is-flow/`와 동일 파일이라 제외) | `git checkout -b docs/add-personas archive/docs-add-personas` |
-| `feat/v2-logo-assets` | UXPRESSO V2 로고·아이콘 | SVG·PNG 에셋 | 종료 — 정리 브랜치에 병합 | `docs/design-system/assets/uxpresso-v2/` | `archive/feat-v2-logo-assets` | `0f90103` | 반영 (문서 에셋) | `git checkout -b feat/v2-logo-assets archive/feat-v2-logo-assets` |
-| `docs/v2-i-artboard` | v2-I 단독 프로토타입·HTML 화면 | `html/` 35장, `prototype/` | 종료 — 정리 브랜치에 병합 | `docs/prototype/v2-i/` | `archive/docs-v2-i-artboard` | `073b4f2` | 반영 (문서) | `git checkout -b docs/v2-i-artboard archive/docs-v2-i-artboard` |
+| `feat/v2-logo-assets` | UXPRESSO V2 로고·아이콘 | SVG·PNG 에셋 | 종료 — 정리 브랜치에 병합 | `docs/design-system/assets/` | `archive/feat-v2-logo-assets` | `0f90103` | 반영 (문서 에셋) | `git checkout -b feat/v2-logo-assets archive/feat-v2-logo-assets` |
+| `docs/v2-i-artboard` | v2-I 단독 프로토타입·HTML 화면 | `html/` 35장, `prototype/` | 종료 — 정리 브랜치에 병합 | `docs/prototype/source-design/` | `archive/docs-v2-i-artboard` | `073b4f2` | 반영 (문서) | `git checkout -b docs/v2-i-artboard archive/docs-v2-i-artboard` |
 | `feature/motion-mega-coffee` | 발표 자료, 팀원 PC 실행 보완 | 10쪽 덱·PDF, `server.js` 경로 수정, `randomUUID` 대체, `.nvmrc` | 종료 — 발표 자료만 반영 (PR #10은 이전에 병합) | `docs/presentation/` · 코드 수정은 태그 | `archive/feature-motion-mega-coffee` | `31a9d65` | 발표 자료 반영, **코드 수정은 미반영** | `git checkout -b feature/motion-mega-coffee archive/feature-motion-mega-coffee` |
 | `claude/wonderful-volta-bp3aia` | 문서 단계별 정리 초안 | 루트 중복 파일 삭제, `process.md` | 종료 — 정리 브랜치에 병합 | `docs/process.md` | `archive/claude-wonderful-volta-bp3aia` | `a8ecc07` | 반영 | `git checkout -b claude/wonderful-volta-bp3aia archive/claude-wonderful-volta-bp3aia` |
 | `integration/v2-ai-test-r2` | Gemini Live를 v6에 이식 | AI 엔진·v6 어댑터 | 종료 — 내용은 `main`에 반영 | 태그 | `archive/integration-v2-ai-test-r2` | `fe78a12` | 반영 (`integration/final-ai` 경유) | `git checkout -b integration/v2-ai-test-r2 archive/integration-v2-ai-test-r2` |
@@ -76,6 +76,21 @@ bash docs/archive/create-archive-tags.sh          # 태그 생성 + SHA 확인
 git push origin --tags                             # 원격에 올리기
 bash docs/archive/create-archive-tags.sh --verify  # 원격 태그가 기록한 SHA를 가리키는지 확인
 ```
+
+## 파일 이름 변경 기록
+
+현행 문서의 파일 이름에서 버전을 뺐습니다(2026-11-30). 버전은 문서 제목과 목차, Git 기록으로 확인합니다. `git log --follow <새 경로>`로 이름을 바꾸기 전 기록까지 볼 수 있습니다.
+
+| 이전 이름 | 새 이름 | 문서 안 버전 |
+|---|---|---|
+| `docs/design-system/uxpresso-design-system-v6.md` | `docs/design-system/design-system.md` | DS v6.0 |
+| `docs/prd/prd-v3.0.md` | `docs/prd/prd.md` | PRD v3.0 |
+| `docs/prd/prd-v3-summary.md` | `docs/prd/prd-summary.md` | PRD v3.0 요약 |
+| `docs/prototype/v2-i/` | `docs/prototype/source-design/` | 시안 v2-I |
+| `docs/design-system/assets/uxpresso-v2/` | `docs/design-system/assets/` | UXPRESSO V2 시안 |
+| `UXPRESSO_V2_original_2.svg` · `.png` | `uxpresso-logo-original.svg` · `.png` | 전달받은 원본 (내용 수정 없음) |
+
+보관 문서(`docs/archive/`)의 이름은 이전 판을 구분하는 역할이라 그대로 두었습니다. 실행 경로 `public/v6/`는 서비스 주소와 코드에 연결돼 있어 바꾸지 않았습니다.
 
 ## 복구 방법
 
