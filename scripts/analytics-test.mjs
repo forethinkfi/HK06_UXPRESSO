@@ -37,6 +37,12 @@ A.endOrderSession('payment_status_unknown');
 A.setOrderStage('payment', 'awaiting_payment');
 check('결과 불명 상태는 화면 이동으로 덮어쓰지 않음', A.getOrderSession().order_status === 'payment_status_unknown');
 
+A.resetOrderSession();
+A.startOrderSession();
+A.setEntrySource('home_quick_menu'); A.setEntrySource('category');
+A.trackEvent('add_to_cart', { product_id: 'd100' });
+check('첫 진입 경로가 이후 이벤트에 유지', globalThis.dataLayer.findLast((x) => x.event === 'add_to_cart').entry_source === 'home_quick_menu');
+
 // 음성 담기는 확인 카드 뒤 고객이 한 번 더 말해야 실행
 const { createLive } = await import('../public/v6/live-adapter.js');
 const st = { items: [], voice: null, screen: 'menu' }, replies = [];

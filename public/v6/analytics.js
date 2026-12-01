@@ -1,10 +1,13 @@
 const CONFIG = globalThis.__UXPRESSO_ANALYTICS__ || {};
-const COMMON = new Set(['event_id', 'kiosk_order_id', 'ui_version', 'order_stage', 'input_method', 'environment', 'is_test_order', 'elapsed_time_ms', 'event_sequence', 'session_input_mode']);
+const COMMON = new Set(['event_id', 'kiosk_order_id', 'ui_version', 'order_stage', 'input_method', 'environment', 'is_test_order', 'elapsed_time_ms', 'event_sequence', 'session_input_mode', 'entry_source']);
 const CART = ['product_id', 'cart_item_count', 'cart_unique_product_count', 'cart_amount', 'previous_quantity', 'quantity', 'edit_type'];
+const PROMO_KEYS = ['promotion_id', 'promotion_name', 'creative_slot', 'carousel_index', 'items', 'product_id', 'screen_name'];
 const EVENTS = {
+  view_promotion: PROMO_KEYS, select_promotion: PROMO_KEYS, promotion_paused: PROMO_KEYS, promotion_resumed: PROMO_KEYS, promotion_changed: PROMO_KEYS,
+  quick_menu_viewed: ['screen_name', 'menu_section'], quick_menu_selected: ['screen_name', 'product_id', 'menu_section'], accessibility_opened: ['screen_name'],
   start_screen_viewed: [], order_started: [], order_type_selected: ['order_type'], language_changed: ['language'], accessibility_enabled: ['accessibility_type'],
-  menu_screen_viewed: [], category_selected: ['category_id', 'category_name', 'previous_category'], subcategory_selected: ['subcategory_id', 'category_id'], menu_page_changed: ['page_number'], product_selected: ['product_id', 'category_id'], promotion_selected: ['product_id', 'promotion_type'],
-  product_detail_viewed: ['product_id', 'category_id'], temperature_selected: ['product_id', 'temperature'], option_selected: ['product_id', 'option_type', 'option_value', 'price_delta'], option_changed: ['product_id', 'option_type', 'option_value', 'previous_option_value', 'price_delta'], quantity_changed: ['product_id', 'previous_quantity', 'quantity'], required_option_missing: ['product_id', 'option_type'], customization_completed: ['product_id', 'temperature', 'quantity', 'unit_price'], product_detail_closed: ['product_id'], add_to_cart: ['currency', 'value', 'items', 'product_id', 'quantity', 'unit_price'],
+  menu_screen_viewed: [], category_selected: ['category_id', 'category_name', 'previous_category'], subcategory_selected: ['subcategory_id', 'category_id'], menu_page_changed: ['page_number'], product_selected: ['product_id', 'category_id', 'menu_section'], promotion_selected: ['product_id', 'promotion_type'],
+  product_detail_viewed: ['product_id', 'category_id', 'menu_section'], temperature_selected: ['product_id', 'temperature'], option_selected: ['product_id', 'option_type', 'option_value', 'price_delta'], option_changed: ['product_id', 'option_type', 'option_value', 'previous_option_value', 'price_delta'], quantity_changed: ['product_id', 'previous_quantity', 'quantity'], required_option_missing: ['product_id', 'option_type'], customization_completed: ['product_id', 'temperature', 'quantity', 'unit_price'], product_detail_closed: ['product_id'], add_to_cart: ['currency', 'value', 'items', 'product_id', 'quantity', 'unit_price'],
   voice_order_started: [], voice_input_submitted: ['intent_type'], voice_recognition_succeeded: ['recognition_status', 'response_time_ms'], voice_recognition_failed: ['recognition_status', 'error_type', 'response_time_ms'], voice_intent_matched: ['intent_type', 'product_id'], voice_intent_unmatched: ['intent_type', 'error_type'], voice_ui_navigated: ['target_screen', 'product_id'], voice_result_confirmed: ['product_id'], voice_retry_requested: ['error_type'], input_method_switched: ['from_input_method', 'to_input_method', 'switch_reason'], voice_order_ended: ['exit_reason'],
   cart_item_removed: CART, cart_quantity_changed: CART, cart_clear_requested: CART, cart_clear_cancelled: CART, cart_cleared: CART, cart_item_edited: CART,
   order_review_viewed: ['cart_item_count', 'cart_unique_product_count', 'cart_amount', 'order_type'], continue_shopping_selected: [], order_reviewed: ['cart_item_count', 'cart_unique_product_count', 'cart_amount', 'order_type'],
@@ -49,13 +52,15 @@ export function startOrderSession({ inputMethod = 'touch' } = {}) {
 }
 export function resetOrderSession() { storage.set(null); memory.recent.clear(); }
 export function setOrderStage(stage, status) { const s = getOrderSession(); if (!s) return; if (STAGES.has(stage)) s.current_stage = stage; if (status && s.order_status !== 'payment_status_unknown') s.order_status = status; storage.set(s); }
+// 주문의 첫 진입 경로. 이후 이벤트에 계속 붙는다
+export function setEntrySource(source) { const s = getOrderSession(); if (!s || s.entry_source || !source) return; s.entry_source = source; storage.set(s); }
 export function setOrderType(orderType) { const s = getOrderSession(); if (!s) return; s.order_type = orderType; storage.set(s); }
 export function incrementExtension() { const s = getOrderSession(); if (!s) return 0; s.extension_count += 1; storage.set(s); return s.extension_count; }
 
 function safeProperties(name, properties) {
   const allowed = new Set(EVENTS[name] || []), out = {};
   for (const [key, value] of Object.entries(properties || {})) {
-    if (!allowed.has(key) || SENSITIVE.test(key) || value == null) continue;
+    if (!(allowed.has(key) || key === 'entry_source') || SENSITIVE.test(key) || value == null) continue;
     if (key === 'items') out.items = Array.isArray(value) ? value.slice(0, 20).map(({ item_id, item_name, price, quantity, item_category, item_variant }) => ({ item_id, item_name, price, quantity, item_category, item_variant })) : [];
     else if (['string', 'number', 'boolean'].includes(typeof value)) out[key] = typeof value === 'string' ? value.slice(0, 100) : value;
   }
@@ -77,7 +82,7 @@ export function trackEvent(name, properties = {}, { inputMethod = 'system', once
   const last = memory.recent.get(key);
   if ((once && last) || (last && now() - last < 300)) { if (s) { s.event_sequence -= 1; storage.set(s); } return false; }
   memory.recent.set(key, now());
-  const payload = { event: name, event_id: uuid(), kiosk_order_id: s?.kiosk_order_id || undefined, ui_version: s?.ui_version || CONFIG.uiVersion || 'to_be', order_stage: s?.current_stage || 'start', input_method: input, environment: s?.environment || CONFIG.environment || 'development', is_test_order: s?.is_test_order ?? (CONFIG.isTestOrder !== false), elapsed_time_ms: s ? now() - s.started_at : 0, event_sequence: s?.event_sequence || 0, session_input_mode: s?.session_input_mode || undefined, ...extra };
+  const payload = { event: name, event_id: uuid(), kiosk_order_id: s?.kiosk_order_id || undefined, ui_version: s?.ui_version || CONFIG.uiVersion || 'to_be', order_stage: s?.current_stage || 'start', input_method: input, environment: s?.environment || CONFIG.environment || 'development', is_test_order: s?.is_test_order ?? (CONFIG.isTestOrder !== false), elapsed_time_ms: s ? now() - s.started_at : 0, event_sequence: s?.event_sequence || 0, session_input_mode: s?.session_input_mode || undefined, entry_source: s?.entry_source || undefined, ...extra };
   if (s) storage.set(s);
   globalThis.dataLayer = globalThis.dataLayer || [];
   try { globalThis.dataLayer.push(Object.fromEntries(['event', ...RESET_FIELDS].map((key) => [key, undefined]))); globalThis.dataLayer.push(payload); } catch { return false; }

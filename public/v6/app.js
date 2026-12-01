@@ -1,6 +1,6 @@
 // v2-I 시안의 흐름·모션을 디자인 시스템 v6로 옮긴 비공식 프로토타입. 가격·분류는 시연용(menu-data.json).
 import { createLive } from './live-adapter.js'; // Gemini Live 음성 주문 연결부 (AI 코드는 live-adapter.js·../live-client.js·서버 lib/에 있다)
-import { cartMetrics, completeOrderSession, endOrderSession, getOrderSession, incrementExtension, resetOrderSession, setOrderStage, setOrderType, startOrderSession, trackEvent } from './analytics.js';
+import { cartMetrics, completeOrderSession, endOrderSession, getOrderSession, incrementExtension, resetOrderSession, setEntrySource, setOrderStage, setOrderType, startOrderSession, trackEvent } from './analytics.js';
 const IMG = 'https://ik.imagekit.io/siney0051/%EB%A9%94%EA%B0%80%EC%BB%A4%ED%94%BC_%ED%82%A4%EC%98%A4%EC%8A%A4%ED%81%AC_IMG/mega_kiosk/';
 const { categories: CATS, recommended, products } = await (await fetch('menu-data.json')).json();
 const P = Object.fromEntries(products.map((p) => [p.id, p]));
@@ -19,7 +19,23 @@ const SUBS = [
   tagged(['베이커리', 'c6:베이커리'], ['디저트', 'c6:디저트'], ['샌드위치·간식', 'c6:샌드위치·간식']),
   tagged(['굿즈', 'c7:굿즈'], ['콜라보 상품', 'c7:콜라보 상품']),
 ];
-const ORBIT = ['d005', 'd107', 'd100', 'd052', 'd129', 'd156', 'f036', 'd111']; // CATS 순서
+// 홈 카테고리 대표 이미지(CATS 순서)와 시계 방향 배치 순서(11시부터)
+const CAT_IMG = ['d005', 'd107', 'd100', 'd052', 'd129', 'd156', 'f036', 'g029'];
+const CAT_RING = [2, 3, 4, 5, 6, 7, 1, 0];
+// 운영 설정: 상품 정보는 menu-data.json을 참조하고 여기에는 id만 둔다 (판매 순위가 아니다)
+const QUICK = { enabled: true, productIds: ['d100', 'd107', 'd103'], maxItems: 3 };
+const PROMO = {
+  enabled: true, intervalMs: 10000, transitionMs: 250, autoPlay: true,
+  items: [
+    { promotionId: 'collab-d005', promotionName: '콜라보 메뉴', productId: 'd005', label: '콜라보 메뉴', enabled: true },
+    { promotionId: 'new-d001', promotionName: '신메뉴', productId: 'd001', label: '신메뉴', enabled: true },
+    { promotionId: 'new-d003', promotionName: '신메뉴', productId: 'd003', label: '신메뉴', enabled: true },
+  ],
+};
+const promos = PROMO.enabled ? PROMO.items.filter((x) => x.enabled && P[x.productId] && !P[x.productId].soldOut) : [];
+const quick = QUICK.enabled ? QUICK.productIds.map((id) => P[id]).filter(Boolean).slice(0, QUICK.maxItems) : [];
+// 온도에 따라 값이 다르면 '~'로 시작 가격임을 알린다
+const fromPrice = (p) => { const v = Object.values(p.sample_price); const min = Math.min(...v); return won(min) + (v.some((x) => x !== min) ? '~' : ''); };
 const UTT = { recommend: '메뉴 추천해 줘', decaf: '디카페인 보여줘', newm: '새로 나온 메뉴 있어?', ice2: '아이스 아메리카노 두 잔 주세요', latte: '카페라떼 주세요', pay: '결제해 줘', done: '이제 됐어', fail: '(잡음) 인식 실패 시연', hot: '따뜻하게 주세요', shot: '샷 하나 추가해 줘', two: '두 잔 주세요', add: '이걸로 담아줘' };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -36,7 +52,10 @@ const dtemp = (p) => (p.temps.includes('HOT') ? 'HOT' : p.temps[0] || null);
 
 const stage = $('#stage'), screen = $('#screen'), voiceEl = $('#voice'), fx = $('#fx'), dlg = $('#dlg');
 let S, timers = [], rotate, idle, orderNo = 126;
-const fresh = () => ({ screen: '', cat: 2, sub: 0, items: [], opt: null, type: '', stamp: false, method: null, key: '', attempt: 0, uid: 0, voice: null });
+const calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const freshHome = () => ({ i: 0, paused: !PROMO.autoPlay || calmOS, calm: false, holding: false, held: null, elapsed: 0, seen: new Set() });
+let home = freshHome(); // 홈의 프로모션 상태. 고객이 바뀌면 초기화
+const fresh = () => ({ screen: '', cat: 1, sub: 0, items: [], opt: null, type: '', stamp: false, method: null, key: '', attempt: 0, uid: 0, voice: null });
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; clearInterval(rotate); };
 const total = () => S.items.reduce((a, i) => a + i.unit * i.qty, 0);
@@ -78,21 +97,23 @@ const TEMP_KR = { HOT: '따뜻하게', ICE: '차갑게' };
 /* ---------- screens ---------- */
 const VIEWS = {
   start() {
-    const nodes = CATS.map((n, i) => {
-      const a = -90 + (i - 2) * 45;
-      return `<div class="sat" style="transform:rotate(${a}deg) translateX(385px) rotate(${-a}deg)"><div><button class="node" data-a="cat" data-v="${i}">${pic(P[ORBIT[i]], 'ICE')}${n}</button></div></div>`;
+    const nodes = CAT_RING.map((c, k) => {
+      const a = (-112.5 + k * 45) * Math.PI / 180;
+      return `<button class="node" data-a="cat" data-v="${c}" style="left:${Math.round(450 + 355 * Math.cos(a) - 95)}px;top:${Math.round(450 + 355 * Math.sin(a) - 95)}px">${pic(P[CAT_IMG[c]], 'ICE')}<span>${CATS[c]}</span></button>`;
     }).join('');
     return `<section class="scr start" aria-label="주문 시작">
-      <header class="hdr"><span></span>${logo}<button class="btn btn-text" disabled title="준비 중">${icon('globe')}언어</button></header>
-      <h1>오늘의 한 잔,<br><span>골라 볼까요?</span></h1>
-      <div class="disc" style="left:20px;top:400px;width:1040px;height:1040px;background:rgba(255,255,255,.45)"></div>
-      <svg class="ring" width="800" height="800" viewBox="0 0 800 800" aria-hidden="true"><circle cx="400" cy="400" r="385" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 14" stroke-linecap="round"/></svg>
-      <div class="disc" style="left:280px;top:660px;width:520px;height:520px;background:#fff"></div>
-      <button class="center" data-a="center"><span class="imgs">${ORBIT.map((id) => pic(P[id], 'ICE')).join('')}</span><b></b><strong></strong></button>
-      <div class="orbit">${nodes}</div>
-      <button class="btn-voice voice-cta" data-a="startVoice"><span class="mic pulse">${icon('mic')}</span><span class="txt"><b>음성으로 주문하기</b><small>“아이스 아메리카노 두 잔 주세요”</small></span>
-        <span class="bars live" aria-hidden="true">${[30, 59, 38, 67, 46, 75, 54].map((h, i) => `<i style="height:${h}px;animation-delay:${i * 110}ms"></i>`).join('')}</span></button>
-      <p class="notice">UXPRESSO · 메가MGC커피 공식 프로젝트가 아닌 비공식 UX 개선 프로토타입 · 가격은 시연용</p>
+      <header class="hdr"><span></span>${logo}<button class="btn btn-secondary" disabled>${icon('globe')}언어 · 준비 중</button></header>
+      <div class="headline"><h1>오늘의 한 잔,<br><span>골라 볼까요?</span></h1><p>원하는 메뉴나 카테고리를 눌러 주세요.</p></div>
+      <div class="ring-area">
+        <button class="center" data-a="promo" ${promos.length ? '' : 'disabled'}></button>
+        ${nodes}
+      </div>
+      <div class="promo-ctl">${promos.length > 1 ? `<button class="btn btn-secondary" data-a="promoPrev">${icon('chevron-left')}이전</button><output></output><button class="btn btn-secondary" data-a="promoToggle"></button><button class="btn btn-secondary" data-a="promoNext">다음${icon('chevron-right')}</button>` : ''}</div>
+      ${quick.length ? `<div class="quick"><h2>대표 커피 바로가기</h2><div>${quick.map((p) => `<button data-a="quick" data-v="${p.id}" ${p.soldOut ? 'disabled' : ''}>${pic(p, 'ICE')}<b>${p.name}</b><strong>${p.soldOut ? '품절' : fromPrice(p)}</strong></button>`).join('')}</div></div>` : ''}
+      <button class="btn-voice voice-cta" data-a="startVoice"><span class="mic">${icon('mic')}</span><span class="txt"><b>음성으로 주문하기</b><small>“아이스 아메리카노 두 잔 주세요”</small></span>${icon('audio-lines')}</button>
+      <footer class="home-foot"><button class="btn btn-text" data-a="help">${icon('circle-help')}이용 방법</button>
+        <p class="notice">UXPRESSO 비공식 프로토타입<br>가격은 시연용</p>
+        <button class="btn btn-text" data-a="a11y">${icon('accessibility')}접근성 설정</button></footer>
     </section>`;
   },
   menu() {
@@ -205,15 +226,28 @@ function rows(enter) {
 }
 
 /* ---------- 부분 갱신: DOM을 유지해야 CSS 전환이 이어진다 ---------- */
+function card(p, section = 'category') {
+  const t = dtemp(p);
+  return `<button class="card" data-a="open" data-v="${p.id}" data-sec="${section}" ${p.soldOut ? 'disabled' : ''}><span class="shot-bg">${pic(p, t)}</span>${p.badge ? `<span class="badge">${p.badge}</span>` : ''}<b>${p.name}</b><strong>${p.soldOut ? '품절' : won(unit(p.id, t))}</strong></button>`;
+}
+// 추천메뉴 '전체': 대표 커피 → 신메뉴 → 콜라보 → 나머지 추천
+function overview() {
+  const section = (key, title, list, more = '', desc = '') => (list.length ? `<section class="sec" data-sec="${key}"><div class="sec-head"><div><h2>${title}</h2>${desc ? `<p>${desc}</p>` : ''}</div>${more}</div><div class="grid">${list.map((p) => card(p, key)).join('')}</div></section>` : '');
+  const more = (c, sub, label) => `<button class="btn btn-secondary" data-a="goCat" data-v="${c}" data-sub="${sub}">${label}${icon('chevron-right')}</button>`;
+  const shown = new Set(quick.map((p) => p.id));
+  return section('signature', '대표 커피 메뉴', quick, more(2, 0, '커피 메뉴 전체 보기'), '익숙한 메뉴를 바로 선택해 보세요.')
+    + section('new', '새롭게 만나는 메뉴', products.filter((p) => p.badge === 'NEW').slice(0, 3), more(0, 0, '전체 보기'))
+    + section('collaboration', '콜라보 메뉴', products.filter((p) => p.badge === '콜라보').slice(0, 3), more(0, 1, '전체 보기'))
+    + section('category', '추천 메뉴', REC.filter((p) => !shown.has(p.id)));
+}
 function syncMenu() {
   $$('.rail button').forEach((b, i) => b.setAttribute('aria-selected', i === S.cat));
   $('.subs').innerHTML = SUBS[S.cat].map((s, i) => `<button role="tab" data-a="selSub" data-v="${i}" aria-selected="${i === S.sub}">${s.n}</button>`).join('');
   const sub = SUBS[S.cat][S.sub];
   const list = (S.cat === 1 ? REC : products.filter((p) => p.categories.includes(S.cat))).filter(sub.f || (() => true));
-  $('#grid').innerHTML = list.length ? `<div class="grid">${list.map((p) => {
-    const t = dtemp(p);
-    return `<button class="card" data-a="open" data-v="${p.id}"><span class="shot-bg">${pic(p, t)}</span>${p.badge ? `<span class="badge">${p.badge}</span>` : ''}<b>${p.name}</b><strong>${won(unit(p.id, t))}</strong></button>`;
-  }).join('')}</div>` : '<p class="empty">이 분류는 준비 중이에요.<br>다른 메뉴를 골라 주세요.</p>';
+  $('#grid').innerHTML = S.cat === 1 && S.sub === 0 ? overview()
+    : list.length ? `<div class="grid">${list.map((p) => card(p)).join('')}</div>` : '<p class="empty">이 분류는 준비 중이에요.<br>다른 메뉴를 골라 주세요.</p>';
+  watchQuick();
   $('#grid').scrollTop = 0;
   $('.more-hint').hidden = true;
   $('.more-hint').hidden = $('#grid').scrollHeight <= $('#grid').clientHeight;
@@ -267,7 +301,7 @@ function show(name, inputMethod = 'system') {
   if (name === 'menu') syncMenu();
   if (name === 'opt') syncOpt();
   if (name === 'review') syncReview();
-  if (name === 'start') orbitTick();
+  if (name === 'start') startHome();
   if (name === 'done') later(reset, 20000);
   if (name === 'start') { setOrderStage('start'); trackEvent('start_screen_viewed', {}, { inputMethod, dedupeKey: 'start_screen_viewed' }); }
   if (name === 'menu') { setOrderStage('menu', 'browsing'); trackEvent('menu_screen_viewed', {}, { inputMethod }); }
@@ -280,18 +314,53 @@ function show(name, inputMethod = 'system') {
   const h = $('h1', screen);
   if (h) { h.tabIndex = -1; h.focus({ preventScroll: true, focusVisible: false }); }
 }
-function orbitTick() {
-  let act = 2;
-  const imgs = $$('.center img'), name = $('.center b'), price = $('.center strong');
-  const draw = () => {
-    const p = P[ORBIT[act]];
-    imgs.forEach((im, i) => im.classList.toggle('on', i === act));
-    name.textContent = p.name;
-    price.textContent = won(unit(p.id, p.temps.includes('ICE') ? 'ICE' : dtemp(p)));
-    $('.center').dataset.v = p.id;
-  };
-  draw();
-  rotate = setInterval(() => { act = (act + 1) % ORBIT.length; draw(); }, 3200);
+/* ---------- 홈 프로모션 ---------- */
+const promoParams = () => {
+  const x = promos[home.i], p = P[x.productId];
+  return { promotion_id: x.promotionId, promotion_name: x.promotionName, creative_slot: 'home_center', carousel_index: home.i + 1, product_id: p.id, screen_name: 'home', items: [{ item_id: p.id, item_name: p.name, price: unit(p.id, dtemp(p)) }] };
+};
+// 이미지·이름·가격·대상 상품 id를 한 번에 바꾼다
+function drawPromo() {
+  const c = $('.center');
+  if (!promos.length) { c.innerHTML = '<b>메뉴를 골라 주세요</b>'; return; }
+  const x = promos[home.i], p = P[x.productId], t = dtemp(p);
+  c.dataset.v = p.id;
+  c.innerHTML = `<span class="slide" style="animation-duration:${PROMO.transitionMs}ms"><span class="badge">${x.label}</span>${pic(p, t)}<b>${p.name}</b><strong>${won(unit(p.id, t))}</strong><span class="cta">메뉴 보기 ›</span></span>`;
+  const out = $('.promo-ctl output');
+  if (out) out.textContent = `${home.i + 1} / ${promos.length}`;
+  home.elapsed = 0;
+  // 1초 이상 보였을 때만 노출로 센다. 홈 방문당 프로모션마다 한 번 (빈 화면에서 도는 동안 부풀지 않게)
+  const at = home.i;
+  later(() => { if (S.screen === 'start' && home.i === at && !document.hidden && !dlg.open && !home.seen.has(x.promotionId)) { home.seen.add(x.promotionId); trackEvent('view_promotion', promoParams()); } }, 1000);
+}
+function drawToggle() {
+  const b = $('[data-a=promoToggle]');
+  if (b) { b.innerHTML = `${icon(home.paused ? 'play' : 'pause')}${home.paused ? '자동 전환 재생' : '일시정지'}`; icons(); }
+}
+const promoBlocked = () => home.paused || home.holding || dlg.open || document.hidden || !!$('.ring-area :focus-visible, .promo-ctl :focus-visible');
+function startHome() {
+  home.holding = false; home.held = null; home.seen = new Set();
+  drawPromo(); drawToggle();
+  rotate = setInterval(() => {
+    if (promos.length < 2) return;
+    if (promoBlocked()) { home.elapsed = 0; return; }
+    home.elapsed += 500;
+    if (home.elapsed >= PROMO.intervalMs) { home.i = (home.i + 1) % promos.length; drawPromo(); icons(); }
+  }, 500);
+  later(() => { if (S.screen === 'start' && quick.length) trackEvent('quick_menu_viewed', { screen_name: 'home', menu_section: 'signature' }); }, 1000);
+}
+function step(d) { home.i = (home.i + d + promos.length) % promos.length; drawPromo(); icons(); trackEvent('promotion_changed', promoParams(), { inputMethod: 'touch' }); }
+// 메뉴 화면의 대표 커피 영역: 절반 이상이 1초 보이면 노출
+let quickSeen;
+function watchQuick() {
+  quickSeen?.disconnect();
+  const el = $('#grid [data-sec=signature]');
+  if (!el) return;
+  quickSeen = new IntersectionObserver(([e]) => {
+    clearTimeout(quickSeen.timer);
+    if (e.intersectionRatio >= 0.5) quickSeen.timer = setTimeout(() => { if (el.isConnected && !document.hidden) { trackEvent('quick_menu_viewed', { screen_name: 'menu', menu_section: 'signature' }); quickSeen.disconnect(); } }, 1000);
+  }, { threshold: 0.5 });
+  quickSeen.observe(el);
 }
 // 컵이 차오르는 전환
 function nav(name, inputMethod = 'system') {
@@ -302,16 +371,19 @@ function nav(name, inputMethod = 'system') {
 function reset(reason = 'cancelled') {
   const session = getOrderSession();
   if (session && !['completed', 'cancelled', 'timed_out', 'payment_status_unknown'].includes(session.order_status)) endOrderSession(reason);
-  resetOrderSession(); dlg.close(); S = fresh(); armIdle(); nav('start', 'system');
+  resetOrderSession(); dlg.close(); S = fresh(); home = freshHome(); stage.classList.remove('calm'); armIdle(); nav('start', 'system');
 }
 
 /* ---------- 주문 ---------- */
 // 온도가 둘이면 직접 고르게 비워 둔다
-function openOpt(pid, extra = {}, inputMethod = 'touch') {
+function openOpt(pid, extra = {}, inputMethod = 'touch', from = { source: inputMethod === 'voice' ? 'voice' : 'category' }) {
+  if (P[pid].soldOut) return;
   startOrderSession({ inputMethod });
+  setEntrySource(from.source);
   S.opt = { pid, temp: P[pid].temps.length === 1 ? P[pid].temps[0] : null, qty: 1, opts: {}, ...extra }; show('opt', inputMethod);
-  trackEvent('product_selected', { product_id: pid, category_id: String(S.cat) }, { inputMethod });
-  trackEvent('product_detail_viewed', { product_id: pid, category_id: String(S.cat) }, { inputMethod });
+  const seen = { product_id: pid, category_id: String(S.cat), entry_source: from.source, menu_section: from.section };
+  trackEvent('product_selected', seen, { inputMethod });
+  trackEvent('product_detail_viewed', seen, { inputMethod });
 }
 function add({ pid, temp, qty, opts = {} }, inputMethod = 'touch') {
   const same = S.items.find((i) => i.pid === pid && i.temp === temp && JSON.stringify(chosen(i.pid, i.opts)) === JSON.stringify(chosen(pid, opts)));
@@ -442,15 +514,16 @@ function resolve(k) {
   }
 }
 const added = () => V({ status: 'success', pending: null, reply: '장바구니에 담았어요.', next: '더 담거나 “이제 됐어”라고 말해 주세요.' });
-function selCat(c, inputMethod = 'touch') {
-  const previous = S.cat;
-  startOrderSession({ inputMethod }); S.cat = c; S.sub = 0;
+function selCat(c, inputMethod = 'touch', sub = 0) {
+  const previous = S.cat, source = inputMethod === 'voice' ? 'voice' : S.screen === 'start' ? 'home_category' : undefined;
+  startOrderSession({ inputMethod }); if (source) setEntrySource(source); S.cat = c; S.sub = sub;
   if (S.screen === 'menu') syncMenu(); else show('menu', inputMethod);
-  trackEvent('category_selected', { category_id: String(c), category_name: CATS[c], previous_category: String(previous) }, { inputMethod });
+  trackEvent('category_selected', { category_id: String(c), category_name: CATS[c], previous_category: String(previous), entry_source: source }, { inputMethod });
 }
 
 /* ---------- 이벤트 ---------- */
 const HELP = {
+  start: '① 메뉴 또는 카테고리 선택<br>② 온도와 옵션 선택<br>③ 장바구니 담기<br>④ 주문 내역 확인<br>⑤ 할인 및 결제',
   menu: '왼쪽에서 종류를 고르고 메뉴 사진을 눌러 주세요. 다 담았으면 아래의 주문 확인을 눌러 주세요.',
   opt: '온도와 옵션을 고른 뒤 아래의 노란 버튼을 눌러 주세요. 추가 옵션은 고르지 않아도 돼요.',
   review: '메뉴와 수량을 확인해 주세요. 매장에서 먹기나 포장하기를 고른 뒤 할인·결제하기를 눌러 주세요.',
@@ -465,7 +538,27 @@ function saveEdit() {
   S.key = ''; S.attempt = 0; S.opt = null; show('review', 'touch');
   trackEvent('cart_item_edited', { ...cartMetrics(S.items, total()), product_id: pid, quantity: qty, edit_type: 'options' }, { inputMethod: 'touch' });
 }
+function a11yDialog() {
+  const row = (act, on, name) => `<button class="btn btn-secondary toggle" data-a="${act}" aria-pressed="${on}"><span>${name}</span><b>${on ? '켜짐' : '꺼짐'}</b></button>`;
+  open(`<h2>${icon('accessibility')} 접근성 설정</h2>${row('a11yPause', home.paused, '상품 자동 전환 멈추기')}${row('a11yCalm', home.calm, '화면 움직임 줄이기')}<div class="pair"><button class="btn btn-primary" data-a="close">닫기</button></div>`, 'a11y');
+}
 const A = {
+  promo: () => {
+    // 누르기 시작할 때 보이던 상품으로 이동한다
+    const i = home.held ?? home.i, x = promos[i];
+    if (!x) return;
+    home.i = i;
+    trackEvent('select_promotion', promoParams(), { inputMethod: 'touch' });
+    openOpt(x.productId, {}, 'touch', { source: 'home_promotion' });
+  },
+  promoPrev: () => step(-1),
+  promoNext: () => step(1),
+  promoToggle: () => { home.paused = !home.paused; home.elapsed = 0; drawToggle(); trackEvent(home.paused ? 'promotion_paused' : 'promotion_resumed', promoParams(), { inputMethod: 'touch' }); },
+  quick: (v) => { trackEvent('quick_menu_selected', { screen_name: 'home', product_id: v, menu_section: 'signature', entry_source: 'home_quick_menu' }, { inputMethod: 'touch' }); openOpt(v, {}, 'touch', { source: 'home_quick_menu', section: 'signature' }); },
+  goCat: (v, el) => selCat(+v, 'touch', +el.dataset.sub),
+  a11y: () => { trackEvent('accessibility_opened', { screen_name: 'home' }, { inputMethod: 'touch' }); a11yDialog(); },
+  a11yPause: () => { home.paused = !home.paused; drawToggle(); trackEvent('accessibility_enabled', { accessibility_type: `promotion_pause_${home.paused ? 'on' : 'off'}` }, { inputMethod: 'touch' }); a11yDialog(); },
+  a11yCalm: () => { home.calm = !home.calm; if (home.calm) home.paused = true; stage.classList.toggle('calm', home.calm); drawToggle(); trackEvent('accessibility_enabled', { accessibility_type: `reduce_motion_${home.calm ? 'on' : 'off'}` }, { inputMethod: 'touch' }); a11yDialog(); },
   help: () => { trackEvent('help_opened', { help_type: S.screen }, { inputMethod: 'touch' }); open(`<h2>${icon('circle-help')} 도움말</h2><p>${HELP[S.screen]}</p><p>더 도움이 필요하면 직원에게 말씀해 주세요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'help'); },
   editItem: (_, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); S.opt = { pid: i.pid, temp: i.temp, qty: i.qty, opts: { ...i.opts }, editId: i.id }; show('opt', 'touch'); },
   cancelEdit: () => { S.opt = null; show('review', 'touch'); },
@@ -483,13 +576,17 @@ const A = {
     later(() => { p.textContent = IDLE_COPY; }, 2000);
   },
   cat: (v) => selCat(+v, 'touch'),
-  center: (v) => openOpt(v, {}, 'touch'),
-  startVoice: () => { startOrderSession({ inputMethod: 'voice' }); S.cat = 1; S.sub = 0; S.voice = null; show('menu', 'voice'); V({}); trackEvent('voice_order_started', {}, { inputMethod: 'voice' }); live.start(); },
+  startVoice: () => { startOrderSession({ inputMethod: 'voice' }); setEntrySource('voice'); S.cat = 1; S.sub = 0; S.voice = null; show('menu', 'voice'); V({}); trackEvent('voice_order_started', {}, { inputMethod: 'voice' }); live.start(); },
   voice: () => { if (S.voice) endVoice(); else { startOrderSession({ inputMethod: 'voice' }); V({}); trackEvent('voice_order_started', {}, { inputMethod: 'voice' }); live.start(); } },
   endVoice,
   selCat: (v) => selCat(+v),
   selSub: (v) => { S.sub = +v; syncMenu(); trackEvent('subcategory_selected', { subcategory_id: String(v), category_id: String(S.cat) }, { inputMethod: 'touch' }); },
-  open: (v) => openOpt(v, {}, 'touch'),
+  open: (v, el) => {
+    const section = el.dataset.sec;
+    const source = section === 'signature' ? 'menu_quick_menu' : 'category';
+    if (section === 'signature') trackEvent('quick_menu_selected', { screen_name: 'menu', product_id: v, menu_section: section, entry_source: source }, { inputMethod: 'touch' });
+    openOpt(v, {}, 'touch', { source, section });
+  },
   menu: () => { if (S.screen === 'opt') trackEvent('product_detail_closed', { product_id: S.opt.pid }, { inputMethod: 'touch' }); else if (S.screen === 'review') trackEvent('continue_shopping_selected', {}, { inputMethod: 'touch' }); S.opt = null; show('menu', 'touch'); },
   temp: (v) => { S.opt.temp = v; syncOpt(); trackEvent('temperature_selected', { product_id: S.opt.pid, temperature: v }, { inputMethod: 'touch' }); },
   option: (v, el) => { const previous = S.opt.opts[el.dataset.g]; if (+v) S.opt.opts[el.dataset.g] = +v; else delete S.opt.opts[el.dataset.g]; syncOpt(); trackEvent(previous == null ? 'option_selected' : 'option_changed', { product_id: S.opt.pid, option_type: el.dataset.g, option_value: v, previous_option_value: previous == null ? undefined : String(previous) }, { inputMethod: 'touch' }); },
@@ -554,6 +651,12 @@ function armIdle() {
     idle = setInterval(() => { left -= 1; if (left <= 0) reset('timed_out'); else warn(); }, 1000);
   }, IDLE_MS);
 }
+// 홈에서 누르고 있는 동안에는 전환하지 않고, 누른 순간의 상품을 기억한다
+stage.addEventListener('pointerdown', (e) => { if (S.screen !== 'start') return; home.holding = true; home.held = e.target.closest('[data-a=promo]') ? home.i : null; });
+const release = (e) => { home.holding = false; home.elapsed = 0; if (e.type === 'pointercancel') home.held = null; else setTimeout(() => { home.held = null; }); };
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+
 // 안내가 떠 있을 때는 버튼을 눌러야만 풀린다
 const onUse = () => { if (!warning) armIdle(); };
 addEventListener('pointerdown', onUse);
@@ -564,7 +667,7 @@ const live = createLive({
   S: () => S, P, products, CATS, REC, SUBS,
   count, total, unit,
   optLabels: (i) => chosen(i.pid, i.opts).map(({ group, choice }) => (group.id === 'ice' ? `얼음 ${choice.label}` : choice.label)),
-  add, openOpt, selCat, nav, alive: () => onUse(), askClear: () => A.askClear(), endVoice, V,
+  add, openOpt, selCat, nav, alive: () => onUse(), visibleCount: () => $$('#grid .card').length, askClear: () => A.askClear(), endVoice, V,
   track: (name, properties = {}, options = {}) => trackEvent(name, properties, { inputMethod: 'voice', ...options }),
   afterCartChange: () => { S.key = ''; S.attempt = 0; if (S.screen === 'menu') syncCart(); },
 });

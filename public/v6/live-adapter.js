@@ -19,7 +19,7 @@ const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
 
 let S0 = () => null;
 export function createLive(app) {
-  const { P, products, CATS, REC, SUBS } = app;
+  const { P, products, CATS, REC } = app;
   const S = () => app.S();
   S0 = S;
   const live = () => window.UXLive;
@@ -42,10 +42,6 @@ export function createLive(app) {
       if (+ch.id) out[g] = +ch.id;
     }
     return out;
-  }
-  function gridList() { // the list the menu grid shows right now (same rule as syncMenu)
-    const s = S(), sub = SUBS[s.cat][s.sub];
-    return (s.cat === 1 ? REC : products.filter((p) => p.categories.includes(s.cat))).filter(sub.f || (() => true));
   }
   const basePrice = (p) => app.unit(p.id, p.temps.length ? (p.temps.includes('HOT') ? 'HOT' : p.temps[0]) : null);
   const target = (a) => {
@@ -71,7 +67,7 @@ export function createLive(app) {
       }
       const cat = catWanted != null ? catWanted : matches && matches.length ? matches[0].categories[0] : s.cat;
       app.selCat(cat, 'voice');
-      const out = { shownCategory: CATS[cat], screenCount: gridList().length };
+      const out = { shownCategory: CATS[cat], screenCount: app.visibleCount() };
       if (matches) Object.assign(out, { matchCount: matches.length, matches: matches.slice(0, 10).map((p) => ({ id: p.id, name: p.name, price: basePrice(p), temperatures: p.temps })), note: 'The screen shows the whole category grid. Matches are listed here only: name them aloud, then offer open_menu_detail or add_to_cart.' });
       if ((a.tags && a.tags.length) || (a.sub && a.sub !== 'all')) out.unsupportedFilters = 'taste tags and HOT/ICE sub-filters are not shown on this screen';
       return ok(out);
