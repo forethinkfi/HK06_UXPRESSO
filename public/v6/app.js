@@ -27,14 +27,11 @@ const SUBS = [
 ];
 const PAGE_SIZE = 8; // 4열 × 2행
 const VOICE_PAGE_SIZE = 4; // 음성 안내가 아래 줄 자리를 쓰는 동안에는 한 줄만
-// 홈 카테고리 대표 이미지(CATS 순서)와 시계 방향 배치 순서(11시부터)
-const CAT_IMG = ['d005', 'd107', 'd100', 'd052', 'd129', 'd156', 'f036', 'g029'];
-const CAT_RING = [2, 3, 4, 5, 6, 7, 1, 0];
-const ORBIT_SECONDS = 120; // 한 바퀴 시간. 사용성 테스트로 조정
 // 운영 설정: 상품 정보는 menu-data.json을 참조하고 여기에는 id만 둔다 (판매 순위가 아니다)
 const QUICK = { enabled: true, productIds: ['d100', 'd107', 'd103'], maxItems: 3 };
 const PROMO = {
-  enabled: true, intervalMs: 8000, transitionMs: 200, autoPlay: true,
+  enabled: true, intervalMs: 8000, transitionMs: 250, autoPlay: true,
+  // 누르면 productId 상품으로 간다. 여러 상품을 묶은 캠페인은 category(대분류 번호)를 함께 두면 그 목록으로 간다
   items: [
     { promotionId: 'collab-d005', promotionName: '콜라보 메뉴', productId: 'd005', enabled: true },
     { promotionId: 'new-d001', promotionName: '신메뉴', productId: 'd001', enabled: true },
@@ -80,8 +77,8 @@ const dtemp = (p) => (p.temps.includes('HOT') ? 'HOT' : p.temps[0] || null);
 const stage = $('#stage'), screen = $('#screen'), voiceEl = $('#voice'), fx = $('#fx'), dlg = $('#dlg'), sess = $('#sess');
 let S, timers = [], rotate, idle, orderNo = 126;
 const calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// paused: 프로모션 정지, orbitOff: 회전 정지(접근성 설정), touched: 이번 홈 방문에서 조작해 회전을 멈춤
-const freshHome = () => ({ i: 0, paused: !PROMO.autoPlay || calmOS, orbitOff: calmOS, calm: false, touched: false, holding: false, held: null, elapsed: 0, seen: new Set() });
+// paused: 광고 자동 전환 정지(고객이 멈추면 다시 켜지 않는다)
+const freshHome = () => ({ i: 0, paused: !PROMO.autoPlay || calmOS, calm: false, holding: false, held: null, elapsed: 0, seen: new Set() });
 let home = freshHome(); // 홈의 프로모션 상태. 고객이 바뀌면 초기화
 const fresh = () => ({ screen: '', cat: 1, sub: 0, page: 1, size: PAGE_SIZE, listKey: '', items: [], opt: null, type: '', stamp: false, method: null, key: '', attempt: 0, uid: 0, voice: null });
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -128,19 +125,18 @@ const TEMP_KR = { HOT: '따뜻하게', ICE: '차갑게' };
 /* ---------- screens ---------- */
 const VIEWS = {
   start() {
-    const nodes = CAT_RING.map((c, k) => {
-      const a = (-112.5 + k * 45) * Math.PI / 180;
-      return `<button class="node" data-a="cat" data-v="${c}" style="left:${Math.round(440 + 340 * Math.cos(a) - 92)}px;top:${Math.round(440 + 340 * Math.sin(a) - 92)}px">${pic(P[CAT_IMG[c]], 'ICE')}<span>${CATS[c]}</span></button>`;
-    }).join('');
     return `<section class="scr start" aria-label="주문 시작">
-      <header class="hdr"><span></span>${logo}<button class="btn btn-secondary" disabled>${icon('globe')}언어 · 준비 중</button></header>
-      <div class="headline"><h1>오늘의 한 잔,<br><span>골라 볼까요?</span></h1><p>원하는 메뉴를 눌러 주세요.</p></div>
-      <div class="ring-area" style="--orbit:${ORBIT_SECONDS}s">
-        <button class="center" data-a="promo" ${promos.length ? '' : 'disabled'}></button>
-        <div class="orbit">${nodes}</div>
+      <header class="hdr"><span></span>${logo}<span></span></header>
+      <h1 class="sr-only">주문 시작</h1>
+      <div class="ad">
+        <button class="ad-body" data-a="promo"></button>
+        ${promos.length > 1 ? '<button class="ad-motion" data-a="adToggle"></button>' : ''}
       </div>
-      ${quick.length ? `<div class="quick"><h2>대표 커피 바로가기</h2><div>${quick.map((p) => `<button data-a="quick" data-v="${p.id}" ${p.soldOut ? 'disabled' : ''}>${badgeOf(p) === 'BEST' ? badge(p) : ''}${pic(p, 'ICE')}<b>${p.name}</b><strong>${p.soldOut ? '품절' : fromPrice(p)}</strong></button>`).join('')}</div></div>` : ''}
-      <button class="btn-voice voice-cta" data-a="startVoice"><span class="mic">${icon('mic')}</span><span class="txt"><b>음성으로 주문하기</b><small>“아이스 아메리카노 두 잔 주세요”</small></span>${icon('audio-lines')}</button>
+      <div class="entry">
+        ${quick.length ? `<div class="quick"><h2>대표 커피 바로 주문</h2><div>${quick.map((p) => `<button data-a="quick" data-v="${p.id}" ${p.soldOut ? 'disabled' : ''}><span class="shot">${pic(p, 'ICE')}${badge(p)}</span><b>${p.name}</b><strong>${p.soldOut ? '품절' : fromPrice(p)}</strong></button>`).join('')}</div></div>` : ''}
+        <button class="all-menu" data-a="allMenu">전체 메뉴 보기${icon('chevron-right')}</button>
+        <button class="btn-voice voice-cta" data-a="startVoice"><span class="mic">${icon('mic')}</span><span class="txt"><b>음성으로 주문하기</b><small>“아이스 아메리카노 두 잔 주세요”</small></span>${icon('audio-lines')}</button>
+      </div>
       <footer class="home-foot"><button class="btn btn-text" data-a="help">${icon('circle-help')}이용 방법</button>
         <p class="notice">UXPRESSO 비공식 프로토타입<br>가격은 시연용</p>
         <button class="btn btn-text" data-a="staff">${icon('bell-ring')}직원 호출</button></footer>
@@ -469,32 +465,32 @@ function show(name, inputMethod = 'system') {
 /* ---------- 홈 프로모션 ---------- */
 const promoParams = () => {
   const x = promos[home.i], p = P[x.productId];
-  return { promotion_id: x.promotionId, promotion_name: x.promotionName, creative_slot: 'home_center', badge_type: badgeOf(p) || undefined, carousel_index: home.i + 1, product_id: p.id, screen_name: 'home', items: [{ item_id: p.id, item_name: p.name, price: unit(p.id, dtemp(p)) }] };
+  return { promotion_id: x.promotionId, promotion_name: x.promotionName, creative_slot: 'home_hero', badge_type: badgeOf(p) || undefined, carousel_index: home.i + 1, product_id: p.id, screen_name: 'home', items: [{ item_id: p.id, item_name: p.name, price: unit(p.id, dtemp(p)) }] };
 };
-// 이미지·이름·가격·대상 상품 id를 한 번에 바꾼다
+// 이미지·이름·대상 상품을 한 번에 바꾼다. 가격은 상품 화면에서 확인한다
 function drawPromo() {
-  const c = $('.center');
-  if (!promos.length) { c.innerHTML = '<b>메뉴를 골라 주세요</b>'; return; }
+  const c = $('.ad-body');
+  if (!promos.length) { c.innerHTML = '<b>전체 메뉴를 둘러보세요</b><span class="cta">메뉴 보기 ›</span>'; return; }
   const x = promos[home.i], p = P[x.productId], t = dtemp(p);
   c.dataset.v = p.id;
   c.setAttribute('aria-label', `${p.name} 메뉴 보기`);
-  c.innerHTML = `<span class="slide" style="animation-duration:${PROMO.transitionMs}ms"><span class="badge-slot">${badge(p)}</span>${pic(p, t)}<b>${p.name}</b><span class="cta">메뉴 보기 ›</span></span>`;
+  c.innerHTML = `<span class="slide" style="animation-duration:${PROMO.transitionMs}ms"><span class="badge-slot">${badge(p)}</span><b>${p.name}</b>${pic(p, t)}</span><span class="cta">메뉴 보기 ›</span>`;
   home.elapsed = 0;
   // 1초 이상 보였을 때만 노출로 센다. 홈 방문당 프로모션마다 한 번 (빈 화면에서 도는 동안 부풀지 않게)
   const at = home.i;
   later(() => { if (S.screen === 'start' && home.i === at && !document.hidden && !dlg.open && !home.seen.has(x.promotionId)) { home.seen.add(x.promotionId); trackEvent('view_promotion', promoParams()); } }, 1000);
 }
-const promoBlocked = () => home.paused || home.holding || dlg.open || document.hidden || !!$('.ring-area :focus-visible');
-// 회전은 조작이 시작되면 멈추고, 홈에 다시 들어올 때만 다시 돈다
-function syncOrbit() {
-  if ($('.ring-area :focus-visible')) home.touched = true;
-  $('.ring-area')?.classList.toggle('stopped', home.touched || home.orbitOff || dlg.open || document.hidden);
+const promoBlocked = () => home.paused || home.holding || dlg.open || sess.open || document.hidden || !!$('.ad :focus-visible');
+function syncMotionBtn() {
+  const b = $('.ad-motion');
+  if (!b) return;
+  b.innerHTML = icon(home.paused ? 'play' : 'pause');
+  b.setAttribute('aria-label', home.paused ? '광고 자동 전환 다시 시작' : '광고 자동 전환 일시정지');
 }
 function startHome() {
-  home.holding = false; home.held = null; home.touched = false; home.seen = new Set();
-  drawPromo(); syncOrbit();
+  home.holding = false; home.held = null; home.seen = new Set();
+  drawPromo(); syncMotionBtn();
   rotate = setInterval(() => {
-    syncOrbit();
     if (promos.length < 2) return;
     if (promoBlocked()) { home.elapsed = 0; return; }
     home.elapsed += 500;
@@ -663,8 +659,8 @@ function resolve(k) {
 const added = () => V({ status: 'success', pending: null, reply: '장바구니에 담았어요.', next: '더 담거나 “이제 됐어”라고 말해 주세요.' });
 function selCat(c, inputMethod = 'touch', sub = 0) {
   if (S.screen === 'menu' && c === S.cat && sub === S.sub) return; // 같은 분류를 다시 누르면 바뀌는 것이 없다
-  const nav = inputMethod === 'voice' ? 'voice' : S.screen === 'start' ? 'home_category' : 'primary_category';
-  const previous = S.cat, source = inputMethod === 'voice' ? 'voice' : S.screen === 'start' ? 'home_category' : undefined;
+  const nav = inputMethod === 'voice' ? 'voice' : 'primary_category';
+  const previous = S.cat, source = inputMethod === 'voice' ? 'voice' : undefined;
   startOrderSession({ inputMethod }); if (source) setEntrySource(source); S.cat = c; S.sub = sub; S.page = 1;
   if (S.screen === 'menu') syncMenu(); else show('menu', inputMethod);
   trackEvent('category_selected', { category_id: String(c), category_name: CATS[c], previous_category: String(previous), entry_source: source, navigation_source: nav }, { inputMethod });
@@ -672,7 +668,7 @@ function selCat(c, inputMethod = 'touch', sub = 0) {
 
 /* ---------- 이벤트 ---------- */
 const HELP = {
-  start: '① 메뉴 또는 카테고리 선택<br>② 온도와 옵션 선택<br>③ 장바구니 담기<br>④ 주문 내역 확인<br>⑤ 할인 및 결제',
+  start: '① 대표 커피나 전체 메뉴에서 선택<br>② 온도와 옵션 선택<br>③ 장바구니 담기<br>④ 주문 내역 확인<br>⑤ 할인 및 결제',
   menu: '위에서 종류를 고르고 메뉴 사진을 눌러 주세요. 더 보려면 아래의 이전·다음을 누르고, 다 담았으면 주문 확인을 눌러 주세요.',
   opt: '온도와 옵션을 고른 뒤 아래의 노란 버튼을 눌러 주세요. 추가 옵션은 고르지 않아도 돼요.',
   review: '메뉴와 수량을 확인해 주세요. 매장에서 먹기나 포장하기를 고른 뒤 할인·결제하기를 눌러 주세요.',
@@ -689,27 +685,30 @@ function saveEdit() {
 }
 function a11yDialog() {
   const row = (act, on, name) => `<button class="btn btn-secondary toggle" data-a="${act}" aria-pressed="${on}"><span>${name}</span><b>${on ? '켜짐' : '꺼짐'}</b></button>`;
-  open(`<h2>${icon('accessibility')} 접근성 설정</h2>${row('a11yCalm', home.calm, '화면 움직임 줄이기')}${row('a11yOrbit', home.orbitOff, '카테고리 회전 정지')}${row('a11yPause', home.paused, '프로모션 자동 전환 정지')}<div class="pair"><button class="btn btn-primary" data-a="close">닫기</button></div>`, 'a11y');
+  open(`<h2>${icon('accessibility')} 접근성 설정</h2>${row('a11yCalm', home.calm, '화면 움직임 줄이기')}${row('a11yPause', home.paused, '광고 자동 전환 정지')}<div class="pair"><button class="btn btn-primary" data-a="close">닫기</button></div>`, 'a11y');
 }
 function motionToggled(kind, on) {
-  trackEvent('accessibility_enabled', { accessibility_type: `${kind}_${on ? 'on' : 'off'}`, motion_enabled: !(home.orbitOff && home.paused) }, { inputMethod: 'touch' });
-  syncOrbit();
+  trackEvent('accessibility_enabled', { accessibility_type: `${kind}_${on ? 'on' : 'off'}`, motion_enabled: !home.paused }, { inputMethod: 'touch' });
+  syncMotionBtn(); icons();
 }
 function motionChanged(kind, on) { motionToggled(kind, on); a11yDialog(); }
 const A = {
   promo: () => {
     // 누르기 시작할 때 보이던 상품으로 이동한다
     const i = home.held ?? home.i, x = promos[i];
-    if (!x) return;
+    if (!x) return A.allMenu();
     home.i = i;
     trackEvent('select_promotion', promoParams(), { inputMethod: 'touch' });
-    openOpt(x.productId, {}, 'touch', { source: 'home_promotion' });
+    if (x.category == null) return openOpt(x.productId, {}, 'touch', { source: 'home_promotion' });
+    startOrderSession({ inputMethod: 'touch' }); setEntrySource('home_promotion'); selCat(x.category);
   },
+  // 대상 상품이 모두 빠졌을 때 광고 자리는 전체 메뉴로 간다
+  allMenu: () => { startOrderSession({ inputMethod: 'touch' }); setEntrySource('all_menu'); trackEvent('all_menu_selected', { screen_name: 'home' }, { inputMethod: 'touch' }); show('menu', 'touch'); },
+  adToggle: () => { home.paused = !home.paused; home.elapsed = 0; syncMotionBtn(); icons(); trackEvent(home.paused ? 'promotion_paused' : 'promotion_resumed', promoParams(), { inputMethod: 'touch' }); },
   quick: (v) => { trackEvent('quick_menu_selected', { screen_name: 'home', product_id: v, menu_section: 'signature', entry_source: 'home_quick_menu', badge_type: badgeOf(P[v]) || undefined }, { inputMethod: 'touch' }); openOpt(v, {}, 'touch', { source: 'home_quick_menu', section: 'signature' }); },
   a11y: () => { trackEvent('accessibility_opened', { screen_name: 'home' }, { inputMethod: 'touch' }); a11yDialog(); },
   a11yPause: () => { home.paused = !home.paused; motionChanged('promotion_pause', home.paused); },
-  a11yOrbit: () => { home.orbitOff = !home.orbitOff; motionChanged('orbit_stop', home.orbitOff); },
-  a11yCalm: () => { home.calm = !home.calm; if (home.calm) home.paused = home.orbitOff = true; stage.classList.toggle('calm', home.calm); motionChanged('reduce_motion', home.calm); },
+  a11yCalm: () => { home.calm = !home.calm; if (home.calm) home.paused = true; stage.classList.toggle('calm', home.calm); motionChanged('reduce_motion', home.calm); },
   help: () => { trackEvent('help_opened', { help_type: S.screen }, { inputMethod: 'touch' }); open(`<h2>${icon('circle-help')} 도움말</h2><p>${HELP[S.screen]}</p><p>더 도움이 필요하면 직원에게 말씀해 주세요.</p><div class="pair">${S.screen === 'start' ? `<button class="btn btn-secondary" data-a="a11y">${icon('accessibility')}접근성 설정</button>` : ''}<button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'help'); },
   // 호출 장치가 없는 시연이라 실제로 부르는 것처럼 말하지 않는다
   staff: () => { trackEvent('help_opened', { help_type: 'staff_call' }, { inputMethod: 'touch' }); open(`<h2>${icon('bell-ring')} 직원 호출</h2><p>가까운 직원에게 도움이 필요하다고 말씀해 주세요.</p><p class="cap">시연용이라 직원에게 알림이 가지는 않아요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'help'); },
@@ -853,11 +852,8 @@ stage.addEventListener('pointerdown', (e) => {
 stage.addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY };
   if (S.screen !== 'start') return;
-  home.touched = true; syncOrbit();
   home.holding = true; home.held = e.target.closest('[data-a=promo]') ? home.i : null;
 });
-stage.addEventListener('focusin', () => { if (S.screen === 'start') syncOrbit(); });
-document.addEventListener('visibilitychange', () => { if (S.screen === 'start') syncOrbit(); });
 const release = (e) => { home.holding = false; home.elapsed = 0; if (e.type === 'pointercancel') home.held = null; else setTimeout(() => { home.held = null; }); };
 addEventListener('pointerup', release);
 addEventListener('pointercancel', release);

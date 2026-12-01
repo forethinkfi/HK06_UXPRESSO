@@ -24,7 +24,8 @@
 ## v4.0 홈·빠른 메뉴 (2026-12-01)
 
 - 추가: `view_promotion`, `select_promotion`, `promotion_paused`, `promotion_resumed`, `promotion_changed`, `quick_menu_viewed`, `quick_menu_selected`, `accessibility_opened`. 접근성 토글은 `accessibility_enabled`.
-- 공통 `entry_source`: `home_promotion`, `home_category`, `home_quick_menu`, `menu_quick_menu`, `category`, `voice`.
+- 공통 `entry_source`: `home_promotion`, `home_quick_menu`, `all_menu`, `menu_quick_menu`, `category`, `voice`. (`home_category`는 홈 카테고리 버튼을 없애면서 더 보내지 않음)
+- `all_menu_selected`: 홈의 `전체 메뉴 보기` 누름. 광고 영역의 `creative_slot`은 `home_hero`.
 - 노출 기준: 홈은 1초 유지, 메뉴의 대표 커피는 50% 이상 1초 유지.
 - GTM 컨테이너에는 아직 반영하지 않았다. 트리거와 `entry_source`, `menu_section`, `promotion_*` 변수를 추가해 게시해야 한다.
 

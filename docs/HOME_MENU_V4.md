@@ -70,3 +70,20 @@
 ## 직원 호출 (2026-12-01)
 
 홈 우측 하단의 `접근성 설정`을 `직원 호출`로 바꾸고, 접근성 설정은 `이용 방법` 창 안으로 옮겼습니다(움직임 정지 기능 유지). 호출 장치가 없어 안내만 표시하며, 누름은 `help_opened`(`help_type: staff_call`)로 기록합니다. 실제 호출 횟수가 아니라 안내를 연 횟수입니다.
+
+## 주문 목적 중심 홈 (2026-12-01)
+
+위의 원형 카테고리 홈(회전 포함)을 대체합니다. 8개 대분류는 메뉴 목록에 그대로 있습니다.
+
+| 영역 | 높이 | 내용 |
+|---|---:|---|
+| 헤더 | 120 | 가운데 로고. 구현되지 않은 언어 버튼은 숨김 |
+| 광고 | 740 | 배지, 상품명, 사진, `메뉴 보기 ›`, 일시정지 버튼. 8초마다 250ms 전환 |
+| 주문 진입 | 964 | 대표 커피 3개(312×360) → 전체 메뉴 보기(152) → 음성 주문(176) |
+| 하단 | 96 | 이용 방법(접근성 설정 포함) · 비공식 안내 · 직원 호출 |
+
+- 광고는 보이는 상품의 상세로 갑니다. `PROMO.items`에 `category`를 두면 그 대분류 목록으로 갑니다(현재 해당 광고 없음).
+- 접근성 설정의 `카테고리 회전 정지`는 없앴습니다.
+- 분석 이벤트 대응: home_view=`start_screen_viewed`, promotion_impression=`view_promotion`, promotion_click=`select_promotion`, quick_order_click=`quick_menu_selected`, all_menu_click=`all_menu_selected`(새로 추가), product_view=`product_detail_viewed`, order_complete=`order_completed`, staff_help_request=`help_opened`(staff_call). GTM 컨테이너에는 아직 반영하지 않았습니다.
+- 홈으로 돌아오면 장바구니를 비우는 기존 정책(`주문을 끝낼까요?` 확인)은 바꾸지 않았습니다.
+- 확인하지 않은 것: 실기기 터치, 화면 낭독기, 실제 음성 입력, 화면 비율 변화(1080×1920 고정 후 축소 방식), 사용자 테스트.
