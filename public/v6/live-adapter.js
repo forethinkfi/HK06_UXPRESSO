@@ -67,7 +67,7 @@ export function createLive(app) {
       let matches = null;
       if (query || max) {
         matches = products.filter((p) => (catWanted == null || (catWanted === 1 ? REC.includes(p) : p.categories.includes(catWanted)))
-          && (!query || [p.name, p.english_name, p.description].some((t) => norm(t).includes(query)))
+          && (!query || [p.name, p.displayName, p.english_name, p.description].some((t) => norm(t).includes(query)))
           && (!max || basePrice(p) <= max));
       }
       const cat = catWanted != null ? catWanted : matches && matches.length ? matches[0].categories[0] : s.cat;

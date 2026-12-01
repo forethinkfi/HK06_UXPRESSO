@@ -82,6 +82,7 @@ addEventListener('error', (e) => {
 // 옵션: { shot: 1, syrup: 1 } — 값은 고른 항목의 순번, 0(기본)은 저장하지 않는다
 const chosen = (id, opts) => P[id].options.filter((g) => opts[g.id]).map((g) => ({ group: g, choice: g.choices.find((c) => +c.id === opts[g.id]) }));
 const unit = (id, temp, opts = {}) => P[id].sample_price[temp || (P[id].temps.length ? dtemp(P[id]) : 'one')] + chosen(id, opts).reduce((a, o) => a + o.choice.price, 0);
+const label = (p) => p.displayName || p.name; // 목록·홈·장바구니 요약용. 상세와 주문 내역은 정식 name
 const dtemp = (p) => (p.temps.includes('HOT') ? 'HOT' : p.temps[0] || null);
 
 const stage = $('#stage'), screen = $('#screen'), voiceEl = $('#voice'), fx = $('#fx'), dlg = $('#dlg'), sess = $('#sess');
@@ -159,7 +160,7 @@ const VIEWS = {
         ${promos.length > 1 ? '<button class="ad-motion" data-a="adToggle"></button>' : ''}
       </div>
       <div class="entry">
-        ${quick.length ? `<div class="quick"><h2>대표 커피 바로 주문</h2><div>${quick.map((p) => `<button data-a="quick" data-v="${p.id}" ${p.soldOut ? 'disabled' : ''}><span class="shot">${pic(p, 'ICE')}${badge(p)}</span><b>${p.name}</b><strong>${p.soldOut ? '품절 · ' : ''}${fromPrice(p)}</strong></button>`).join('')}</div></div>` : ''}
+        ${quick.length ? `<div class="quick"><h2>대표 커피 바로 주문</h2><div>${quick.map((p) => `<button data-a="quick" data-v="${p.id}" ${p.soldOut ? 'disabled' : ''}><span class="shot">${pic(p, 'ICE')}${badge(p)}</span><b>${label(p)}</b><strong>${p.soldOut ? '품절 · ' : ''}${fromPrice(p)}</strong></button>`).join('')}</div></div>` : ''}
         <button class="all-menu" data-a="allMenu">전체 메뉴 보기${icon('chevron-right')}</button>
         <button class="btn-voice voice-cta" data-a="startVoice"><span class="mic">${icon('mic')}</span><span class="txt"><b>음성으로 주문하기</b><small>“아이스 아메리카노 두 잔 주세요”</small></span></button>
       </div>
@@ -334,7 +335,7 @@ function setBump(el, text) {
 }
 function card(p, section = 'category') {
   const t = dtemp(p);
-  return `<button class="card" data-a="open" data-v="${p.id}" data-sec="${section}" ${p.soldOut ? 'disabled' : ''}><span class="shot-bg">${pic(p, t)}${p.soldOut ? '<em class="sold">품절<small>현재 주문할 수 없는 메뉴예요.</small></em>' : ''}</span>${badge(p)}<b>${p.name}</b><strong>${won(unit(p.id, t))}</strong></button>`;
+  return `<button class="card" data-a="open" data-v="${p.id}" data-sec="${section}" ${p.soldOut ? 'disabled' : ''}><span class="shot-bg">${pic(p, t)}${p.soldOut ? '<em class="sold">품절<small>현재 주문할 수 없는 메뉴예요.</small></em>' : ''}</span>${badge(p)}<b>${label(p)}</b><strong>${fromPrice(p)}</strong></button>`;
 }
 // 현재 분류의 상품. 대표 커피는 앞에 둔다(판매량 순위가 아니라 설정값)
 function listFor(c, s) {
@@ -389,10 +390,10 @@ function syncCart() {
   let html = '<p class="none">아직 담은 메뉴가 없어요.</p>';
   if (c.kinds === 1) {
     const p = P[c.first.pid];
-    html = `<div class="one">${thumb(c.first)}<div class="text"><b>${p.name}</b><small>${[c.temp, `${n}${unitWord(p)}`].filter(Boolean).join(' · ')}</small></div></div>`;
+    html = `<div class="one">${thumb(c.first)}<div class="text"><b>${label(p)}</b><small>${[c.temp, `${n}${unitWord(p)}`].filter(Boolean).join(' · ')}</small></div></div>`;
   } else if (c.kinds) {
     html = `<div class="many"><div class="thumbs">${c.thumbs.map(thumb).join('')}${c.rest ? `<span class="more-kinds" aria-label="그 밖에 ${c.rest}종">+${c.rest}</span>` : ''}</div>
-      <div class="text"><b>${P[c.first.pid].name} 외 ${c.kinds - 1}종</b><small>총 ${c.kinds}종 · ${n}개</small></div></div>`;
+      <div class="text"><b>${label(P[c.first.pid])} 외 ${c.kinds - 1}종</b><small>총 ${c.kinds}종 · ${n}개</small></div></div>`;
   }
   setBump($('.cart .count'), `${n}개`);
   $('.cart .products').innerHTML = html;
@@ -588,7 +589,7 @@ function add({ pid, temp, qty, opts = {} }, inputMethod = 'touch') {
   const cartIcon = $('.cart-title svg');
   cartIcon?.classList.remove('bump'); void cartIcon?.getBoundingClientRect(); cartIcon?.classList.add('bump');
   const added = $('.cart .added');
-  added.textContent = `${P[pid].name} ${qty}${P[pid].kind === 'd' ? '잔을' : '개를'} 담았어요.`;
+  added.textContent = `${label(P[pid])} ${qty}${P[pid].kind === 'd' ? '잔을' : '개를'} 담았어요.`;
   later(() => { added.textContent = ''; }, 2000);
   const price = unit(pid, temp, opts);
   trackEvent('customization_completed', { product_id: pid, temperature: temp || undefined, quantity: qty, unit_price: price }, { inputMethod });
