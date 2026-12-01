@@ -57,6 +57,11 @@ export function createLive(app) {
     if (name === 'set_language') return ok({ uiLanguage: 'ko', message: 'This kiosk screen is Korean only. Keep speaking in the customer\'s language; names and prices on screen stay Korean.' });
     if (name === 'set_order_mode') return ok({ message: 'Dine-in or takeout is chosen by the customer on the order check screen by touch. Do not promise it was set.' });
     if (name === 'show_menu_list') {
+      if (a.page === 'next' || a.page === 'prev') { // 지금 목록의 다음·이전 쪽
+        if (s.screen !== 'menu') return err('not_on_menu_list');
+        const moved = app.turnPage(a.page === 'next' ? 1 : -1, 'voice');
+        return moved ? ok({ page: app.page(), totalPages: app.totalPages(), screenCount: app.visibleCount() }) : err(a.page === 'next' ? 'already_last_page' : 'already_first_page');
+      }
       const query = norm(a.query), max = Number(a.maxPrice) || 0;
       const catWanted = a.category in CAT_OF ? CAT_OF[a.category] : null;
       let matches = null;
@@ -66,10 +71,12 @@ export function createLive(app) {
           && (!max || basePrice(p) <= max));
       }
       const cat = catWanted != null ? catWanted : matches && matches.length ? matches[0].categories[0] : s.cat;
-      app.selCat(cat, 'voice');
+      const wanted = { americano: '아메리카노', latte: '라떼', coldbrew: '콜드브루' }[a.sub];
+      const subIndex = wanted ? Math.max(0, app.SUBS_OF(cat).indexOf(wanted)) : 0;
+      app.selCat(cat, 'voice', subIndex);
       const out = { shownCategory: CATS[cat], screenCount: app.visibleCount() };
-      if (matches) Object.assign(out, { matchCount: matches.length, matches: matches.slice(0, 10).map((p) => ({ id: p.id, name: p.name, price: basePrice(p), temperatures: p.temps })), note: 'The screen shows the whole category grid. Matches are listed here only: name them aloud, then offer open_menu_detail or add_to_cart.' });
-      if ((a.tags && a.tags.length) || (a.sub && a.sub !== 'all')) out.unsupportedFilters = 'taste tags and HOT/ICE sub-filters are not shown on this screen';
+      if (matches) Object.assign(out, { matchCount: matches.length, matches: matches.slice(0, 10).map((p) => ({ id: p.id, name: p.name, price: basePrice(p), temperatures: p.temps })), note: 'The screen shows one page of up to 6 items. Matches are listed here only: name them aloud, then offer open_menu_detail or add_to_cart.' });
+      if ((a.tags && a.tags.length) || (a.sub && a.sub !== 'all' && !subIndex)) out.unsupportedFilters = 'taste tags and HOT/ICE sub-filters are not shown on this screen';
       return ok(out);
     }
     if (name === 'open_menu_detail') {

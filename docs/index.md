@@ -5,6 +5,8 @@
 | 문서 | 내용 |
 |---|---|
 | [analytics/](analytics/ANALYTICS_README.md) | GTM·GA4 연결, 이벤트 정의, KPI·퍼널·QA·UT 관찰 양식 |
+| [FINAL_REFINEMENT.md](FINAL_REFINEMENT.md) | **최종 보정** — 홈, 배지, 주문 완료, 남은 확인 |
+| [MENU_NAVIGATION_V3.md](MENU_NAVIGATION_V3.md) | **메뉴 탐색 개편** — 상단 분류, 페이지 이동, 분류 매핑, 남은 확인 |
 | [HOME_MENU_V4.md](HOME_MENU_V4.md) | **홈·빠른 메뉴 v4.0** — 전후, 설정, 요청과 다른 점, 남은 확인 |
 | [UX_UI_REFINEMENT_V3.md](UX_UI_REFINEMENT_V3.md) | **v6 UX/UI 개선 v3.0** — 전후 비교, 디자인 시스템, 컴포넌트, UT 계획 |
 | [prd.md](prd.md) | **PRD 원문 (Ver. 2.0)** — 기획 단계 원본. 일부 항목(자연어 검색·AI Q&A 등)은 이후 요구사항으로 대체됨 |

@@ -27,3 +27,7 @@
 - 공통 `entry_source`: `home_promotion`, `home_category`, `home_quick_menu`, `menu_quick_menu`, `category`, `voice`.
 - 노출 기준: 홈은 1초 유지, 메뉴의 대표 커피는 50% 이상 1초 유지.
 - GTM 컨테이너에는 아직 반영하지 않았다. 트리거와 `entry_source`, `menu_section`, `promotion_*` 변수를 추가해 게시해야 한다.
+
+## 메뉴 탐색 개편 (2026-12-01)
+
+추가: `product_list_viewed`, `product_page_changed`. 매개변수와 대응은 [../MENU_NAVIGATION_V3.md](../MENU_NAVIGATION_V3.md).
