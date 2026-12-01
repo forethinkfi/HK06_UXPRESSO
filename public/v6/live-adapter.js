@@ -23,6 +23,7 @@ export function createLive(app) {
   const S = () => app.S();
   S0 = S;
   const live = () => window.UXLive;
+  let turn = 0; // 고객 발화 횟수. 확인 카드를 띄운 뒤 고객이 한 번 더 말해야 담긴다
 
   const cart = () => ({
     count: app.count(), total: app.total(), hasUnpriced: false,
@@ -94,7 +95,14 @@ export function createLive(app) {
       if (!opts) return err('invalid_option');
       const same = s.items.find((i) => i.pid === p.id && i.temp === temp && sameOpts(i.opts, opts));
       if ((same ? same.qty : 0) + qty > 9) return err('quantity_limit', { max: 9, inCart: same ? same.qty : 0 });
+      const k = JSON.stringify([p.id, temp, qty, opts]), pend = s.voice?.pending;
+      if (!(pend && pend.k === k && turn > pend.turn)) {
+        if (pend?.k && pend.k !== k && turn === pend.turn) return err('confirm_previous_first');
+        app.V({ status: 'confirming', pending: { pid: p.id, temp, qty, opts, k, turn: pend?.k === k ? pend.turn : turn } });
+        return err('confirmation_required', { awaiting: { menuId: p.id, name: p.name, temp, qty, price: app.unit(p.id, temp, opts) * qty } });
+      }
       app.add({ pid: p.id, temp, qty, opts }, 'voice');
+      app.V({ pending: null });
       s.key = ''; s.attempt = 0;
       const line = s.items.find((i) => i.pid === p.id && i.temp === temp && sameOpts(i.opts, opts));
       return ok({ added: { menuId: p.id, name: p.name, temp, options: app.optLabels(line), qty, unitPrice: line.unit, lineTotal: line.unit * qty }, priceConfirmed: true });
@@ -142,8 +150,10 @@ export function createLive(app) {
     onReady: () => app.V(S().voice?.mic === 'denied' ? { live: 'ready', status: 'listening', said: '', ...NO_MIC } : { live: 'ready', status: 'listening', said: '', reply: '', next: '' }),
     onMic: (st) => { app.V(st === 'denied' ? { mic: 'denied', ...(S().voice?.live === 'ready' ? { status: 'listening', ...NO_MIC } : {}) } : { mic: 'ready' }); },
     onInput: (text, newTurn) => {
+      app.alive(); // 말하는 중은 미사용이 아니다
+      if (newTurn) turn += 1;
       if (newTurn) { app.track('voice_input_submitted', { intent_type: 'pending' }); app.track('voice_recognition_succeeded', { recognition_status: 'succeeded' }); }
-      app.V({ status: 'processing', said: newTurn ? text : (S().voice?.said || '') + text, reply: '', next: '', pending: null });
+      app.V({ status: 'processing', said: newTurn ? text : (S().voice?.said || '') + text, reply: '', next: '' });
     },
     onOutput: (text, newTurn) => app.V({ status: 'speaking', reply: newTurn ? text : (S().voice?.reply || '') + text, next: nextHint() || '' }),
     onSpeaking: () => { if (S().voice && S().voice.status !== 'speaking') app.V({ status: 'speaking' }); },
@@ -152,7 +162,8 @@ export function createLive(app) {
     onTurnComplete: (silent) => { if (S().voice && silent && S().voice.status !== 'error') app.V({ status: 'listening', next: nextHint() || '더 말하거나 화면에서 눌러 주세요.' }); },
     onAction: ({ id, name, args }) => {
       let r; try { r = apply(name, args); } catch (e) { console.error('[live] action', name, e); r = err('kiosk_error'); }
-      app.track(r.ok ? 'voice_intent_matched' : 'voice_intent_unmatched', { intent_type: name, product_id: args?.menuId, error_type: r.error });
+      const matched = r.ok || r.error === 'confirmation_required';
+      app.track(matched ? 'voice_intent_matched' : 'voice_intent_unmatched', { intent_type: name, product_id: args?.menuId, error_type: matched ? undefined : r.error });
       if (r.ok && ['show_menu_list', 'open_menu_detail', 'finish_ordering_to_confirm'].includes(name)) app.track('voice_ui_navigated', { target_screen: S().screen, product_id: args?.menuId });
       live().reply(id, r);
     },

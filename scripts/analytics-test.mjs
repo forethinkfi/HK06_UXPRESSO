@@ -31,5 +31,24 @@ for (let i = 0; i < 2; i += 1) {
 }
 check('연속 두 번 시간 연장하면 두 클릭을 각각 기록', globalThis.dataLayer.filter((x) => x.event === 'session_extended').map((x) => x.extension_count).join(',') === '1,2');
 
+A.resetOrderSession();
+A.startOrderSession();
+A.endOrderSession('payment_status_unknown');
+A.setOrderStage('payment', 'awaiting_payment');
+check('결과 불명 상태는 화면 이동으로 덮어쓰지 않음', A.getOrderSession().order_status === 'payment_status_unknown');
+
+// 음성 담기는 확인 카드 뒤 고객이 한 번 더 말해야 실행
+const { createLive } = await import('../public/v6/live-adapter.js');
+const st = { items: [], voice: null, screen: 'menu' }, replies = [];
+let engine;
+globalThis.window = { UXLive: { start: (h) => { engine = h; }, stop() {}, reply: (id, r) => replies.push(r), isReady: () => true } };
+createLive({ S: () => st, P: { a: { id: 'a', name: '아메리카노', temps: ['ICE'], options: [] } }, count: () => st.items.length, total: () => 0, unit: () => 2000, optLabels: () => [], track() {}, alive() {},
+  V: (o) => { st.voice = { ...st.voice, ...o }; }, add: (x) => st.items.push({ pid: x.pid, temp: x.temp, opts: x.opts, qty: x.qty, unit: 2000 }) }).start();
+const order = () => engine.onAction({ id: 1, name: 'add_to_cart', args: { menuId: 'a', qty: 1 } });
+engine.onInput('아메리카노', true); order(); order();
+check('음성: 고객 대답 전에는 담지 않음', st.items.length === 0 && replies.at(-1).error === 'confirmation_required');
+engine.onInput('네', true); order();
+check('음성: 대답 뒤 다시 호출하면 담고 확인 카드 해제', st.items.length === 1 && st.voice.pending === null);
+
 console.log(`Analytics tests: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

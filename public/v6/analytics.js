@@ -48,7 +48,7 @@ export function startOrderSession({ inputMethod = 'touch' } = {}) {
   return session;
 }
 export function resetOrderSession() { storage.set(null); memory.recent.clear(); }
-export function setOrderStage(stage, status) { const s = getOrderSession(); if (!s) return; if (STAGES.has(stage)) s.current_stage = stage; if (status) s.order_status = status; storage.set(s); }
+export function setOrderStage(stage, status) { const s = getOrderSession(); if (!s) return; if (STAGES.has(stage)) s.current_stage = stage; if (status && s.order_status !== 'payment_status_unknown') s.order_status = status; storage.set(s); }
 export function setOrderType(orderType) { const s = getOrderSession(); if (!s) return; s.order_type = orderType; storage.set(s); }
 export function incrementExtension() { const s = getOrderSession(); if (!s) return 0; s.extension_count += 1; storage.set(s); return s.extension_count; }
 

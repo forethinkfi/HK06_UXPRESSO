@@ -13,4 +13,10 @@
 | 결제 | 화면 진입, 적립, 수단 선택, API 결과 | `payment_screen_viewed`, `benefit_*`, `payment_started`, `payment_succeeded/failed/status_unknown`, `order_completed` |
 | 종료 | 경고, 연장, 재개, 취소, 시간 초과 | `session_warning_viewed`, `session_extended`, `session_resumed`, `order_cancelled`, `session_timed_out` |
 
-현재 UI에 없는 언어 변경·접근성 모드·도움말, 쿠폰 할인은 이벤트 정의만 보존하고 발생시키지 않는다. 실제 기능을 추가할 때 성공한 상태 변경 지점에서 연결한다.
+현재 UI에 없는 언어 변경·접근성 모드, 쿠폰 할인은 이벤트 정의만 보존하고 발생시키지 않는다. 실제 기능을 추가할 때 성공한 상태 변경 지점에서 연결한다.
+
+## v3.0 개선 이후 (2026-12-01)
+
+- 새로 발생: `help_opened`, `required_option_missing`, `cart_item_edited`, `voice_result_confirmed`. **GTM 컨테이너의 트리거에 아직 없어 GA4로 전달되지 않는다.** 컨테이너에 추가해 게시해야 한다.
+- `order_type_selected`는 선택을 바꿀 때마다 발생한다. 확정은 `order_reviewed`(`할인·결제하기`)로 본다.
+- `payment_status_unknown` 뒤에는 같은 주문에 `order_cancelled`가 더 기록되지 않는다.

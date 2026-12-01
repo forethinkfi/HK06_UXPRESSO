@@ -5,6 +5,7 @@
 | 문서 | 내용 |
 |---|---|
 | [analytics/](analytics/ANALYTICS_README.md) | GTM·GA4 연결, 이벤트 정의, KPI·퍼널·QA·UT 관찰 양식 |
+| [UX_UI_REFINEMENT_V3.md](UX_UI_REFINEMENT_V3.md) | **v6 UX/UI 개선 v3.0** — 전후 비교, 디자인 시스템, 컴포넌트, UT 계획 |
 | [prd.md](prd.md) | **PRD 원문 (Ver. 2.0)** — 기획 단계 원본. 일부 항목(자연어 검색·AI Q&A 등)은 이후 요구사항으로 대체됨 |
 | [prd-v3-summary.md](prd-v3-summary.md) | **PRD v3.0 요약·구현 매핑** — 음성 주문(Voice-Driven UI)·세션 정책, 구현/미구현 표 (원문 미보관) |
 | [prd-v3.0.md](prd-v3.0.md) | **PRD v3.0 전문 (팀 제공)** — 음성 주문·세션 정책 포함 원문 (검증 전 제안) |

@@ -48,11 +48,14 @@ const itemName = (i) => {
 
 const logo = '<img class="logo" src="logo.svg" alt="메가MGC커피">';
 const voiceBtn = () => `<button class="btn ${S.voice ? 'btn-secondary' : 'btn-voice'}" data-a="voice" id="vbtn">${icon('mic')}${S.voice ? '음성 종료' : '음성 주문'}</button>`;
+const helpBtn = () => `<button class="btn btn-text" data-a="help">${icon('circle-help')}도움말</button>`;
+// 'edit'는 주문서에서 옵션을 고치는 중이라 음성 주문을 두지 않는다
 const header = (back = 'home') => `<header class="hdr">${back === 'home'
   ? `<button class="btn btn-text" data-a="home">${icon('house')}처음으로</button>`
-  : `<button class="btn btn-text" data-a="menu">${icon('chevron-left')}메뉴로</button>`}${logo}${voiceBtn()}</header>`;
+  : back === 'edit' ? `<button class="btn btn-text" data-a="cancelEdit">${icon('chevron-left')}주문서로</button>`
+    : `<button class="btn btn-text" data-a="menu">${icon('chevron-left')}메뉴로</button>`}${logo}<div class="hdr-right">${helpBtn()}${back === 'edit' ? '' : voiceBtn()}</div></header>`;
 const steps = (cur) => `<ol class="steps">${['메뉴 선택', '주문 확인', '할인·적립', '결제', '주문 완료']
-  .map((n, i) => `<li class="${i < cur ? 'past' : i === cur ? 'now' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${n}</li>`).join('')}</ol>`;
+  .map((n, i) => `<li class="${i < cur ? 'past' : i === cur ? 'now' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${i < cur ? '✓ ' : ''}${n}</li>`).join('')}</ol>`;
 const cupPath = 'M18 14h84l-10 108q-1 10-11 10H39q-10 0-11-10z';
 const cupSvg = (id, w, h, stroke, inner) => `<svg viewBox="0 0 120 140" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${id}"><path d="${cupPath}"/></clipPath></defs><g clip-path="url(#${id})">${inner}</g><path d="${cupPath}" fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/><rect x="8" y="4" width="104" height="14" rx="4" fill="${stroke}"/></svg>`;
 const wavePath = (fill, cls) => `<path class="${cls}" d="M-120 0q30-14 60 0t60 0t60 0t60 0t60 0t60 0V240H-120z" fill="${fill}"/>`;
@@ -65,9 +68,12 @@ const PAY_ICONS = { card: 'credit-card', appcard: 'qr-code', mobilegift: 'gift',
 const PAY_LABEL = { card: ['카드 결제', '삼성페이'], appcard: ['앱카드', 'QR·바코드'], mobilegift: ['모바일 상품권', '교환권·금액권'] };
 const mark = (id) => `<span class="mark${LOGOS[id] ? ' has-logo' : ''}${WHITE_LOGOS.includes(id) ? ' dark' : ''}">${LOGOS[id] ? `<img src="${LOGOS[id]}" alt="">` : icon(PAY_ICONS[id] || 'smartphone')}</span>`;
 
-// 고른 만큼 컵이 차오른다
+// 샷 수를 보조하는 컵 그림 (수량은 글자로도 적는다)
 const SHOT_CUP = 'M8 8h44l-5 56q-.5 6-6 6H19q-5.5 0-6-6z';
-const shotCups = (n) => Array.from({ length: n }, () => `<svg class="shot-cup" viewBox="0 0 60 80" width="36" height="48" aria-hidden="true"><clipPath id="shotClip"><path d="${SHOT_CUP}"/></clipPath><g clip-path="url(#shotClip)"><rect x="0" y="8" width="60" height="70" fill="#6B4226"/></g><path d="${SHOT_CUP}" fill="none" stroke="#575757" stroke-width="4" stroke-linejoin="round"/></svg>`).join('');
+const shotCups = (n) => Array.from({ length: n }, () => `<svg class="shot-cup" viewBox="0 0 60 80" width="30" height="40" aria-hidden="true"><path d="${SHOT_CUP}" fill="#6B4226" stroke="#595959" stroke-width="4" stroke-linejoin="round"/></svg>`).join('');
+const OPTION_TITLE = { shot: '샷 추가', syrup: '시럽 추가', ice: '얼음 양' };
+const OPTION_HELP = { shot: '커피를 더 진하게 드시고 싶을 때 선택하세요.' };
+const TEMP_KR = { HOT: '따뜻하게', ICE: '차갑게' };
 
 /* ---------- screens ---------- */
 const VIEWS = {
@@ -93,79 +99,75 @@ const VIEWS = {
     return `<section class="scr" aria-label="메뉴 선택">${header()}
       <div class="menu-body">
         <nav class="rail" role="tablist" aria-label="카테고리">${CATS.map((n, i) => `<button role="tab" data-a="selCat" data-v="${i}">${n}</button>`).join('')}</nav>
-        <div class="menu-main"><div class="subs" role="tablist" aria-label="서브 메뉴"></div><div class="scroll" id="grid"></div></div>
+        <div class="menu-main"><div class="subs" role="tablist" aria-label="서브 메뉴"></div><div class="scroll" id="grid"></div><p class="more-hint" hidden>${icon('chevrons-up-down')}위아래로 밀면 메뉴를 더 볼 수 있어요</p></div>
       </div>
       <footer class="cart">
         <div class="session"><p role="status">${IDLE_COPY}</p><button class="btn btn-secondary" data-a="extend">시간 연장</button></div>
-        <div class="summary-row">
-          <div class="info">
-            <div class="cart-title">${icon('shopping-cart')}<b>장바구니</b><span class="count"></span><span class="added" role="status"></span></div>
-            <div class="products"></div>
-            <p class="amount"><span>주문금액</span><strong></strong></p>
-          </div>
-          <div class="acts"><button class="btn btn-primary" data-a="review">주문 확인</button><button class="btn btn-destructive" data-a="askClear">전체 삭제</button></div>
-        </div>
+        <div class="cart-head"><div class="cart-title">${icon('shopping-cart')}<b>장바구니</b><b class="count"></b></div><button class="btn btn-destructive" data-a="askClear">전체 삭제</button></div>
+        <div class="products"></div>
+        <div class="pay-row"><p class="amount"><span>주문금액</span><strong></strong></p><button class="btn btn-primary" data-a="review">주문 확인</button></div>
+        <p class="added" role="status"></p>
       </footer></section>`;
   },
   opt() {
     const p = P[S.opt.pid];
-    const head = (title, g) => `<div><div class="label"><h2>${title}</h2><span class="badge${g.required ? '' : ' opt'}">${g.required ? '필수' : '선택'}</span></div>${g.help ? `<p class="cap">${g.help}</p>` : ''}</div>`;
-    const temps = p.temps.length ? `<div class="group">${head('온도', { required: true, help: p.temps.length === 1 ? `${p.temps[0] === 'ICE' ? '차갑게' : '따뜻하게'}만 주문할 수 있어요.` : '' })}
-      <div class="temp" role="radiogroup" aria-label="온도"><span class="thumb" aria-hidden="true"></span>${['HOT', 'ICE'].map((t) => `<button role="radio" data-a="temp" data-v="${t}" ${p.temps.includes(t) ? '' : 'disabled'}><b>${t}</b>${t === 'HOT' ? '따뜻하게' : '차갑게'}</button>`).join('')}</div></div>` : '';
-    // 샷은 컵을 눌러 채운다. 같은 컵을 다시 누르면 하나 줄어든다.
+    const group = (title, badge, help, body, attrs = '') => `<div class="group" ${attrs}><div class="label"><h2>${title}</h2>${badge}</div>${help ? `<p class="desc">${help}</p>` : ''}${body}</div>`;
+    const only = p.temps.length === 1 ? p.temps[0] : '';
+    const temps = !p.temps.length ? '' : only
+      ? group('온도', '', `${TEMP_KR[only]}만 주문할 수 있는 메뉴예요.`, `<p class="temp-only"><b>${only}</b> · ${TEMP_KR[only]}</p>`)
+      : group('온도', '<span class="badge">필수</span>', '어떤 온도로 드시겠어요?', `<div class="picks temp" role="radiogroup" aria-label="온도">${p.temps.map((t) => `<button role="radio" data-a="temp" data-v="${t}"><b>${t}</b><span>${TEMP_KR[t]}</span></button>`).join('')}</div>`, 'id="tempGroup"');
     const groups = p.options.map((g) => {
       const shot = g.id === 'shot';
-      const buttons = shot
-        ? g.choices.filter((c) => +c.id).map((c) => `<button class="cup-btn" data-a="shot" data-v="${c.id}" aria-label="${c.label}">${shotCups(1)}<span>+${won(c.price)}</span></button>`).join('')
-        : g.choices.map((c) => `<button role="radio" data-a="option" data-g="${g.id}" data-v="${c.id}">${c.label}${c.price ? ` +${won(c.price)}` : ''}</button>`).join('');
-      return `<div class="group line" ${g.onlyTemp ? `data-only="${g.onlyTemp}"` : ''}>${head(shot ? '샷 추가' : g.label, shot ? { required: g.required, help: '컵을 눌러 에스프레소 샷을 채워요.' } : g)}
-        <div class="picks" ${shot ? 'role="group"' : 'role="radiogroup"'} aria-label="${g.label}">${buttons}</div></div>`;
+      const buttons = g.choices.map((c) => `<button role="radio" data-a="option" data-g="${g.id}" data-v="${c.id}">${shot ? `<span class="cups">${shotCups(+c.id)}</span>` : ''}<span>${c.label}</span>${shot || c.price ? `<small>${c.price ? '+' : ''}${won(c.price)}</small>` : ''}</button>`).join('');
+      return group(OPTION_TITLE[g.id] || g.label, `<span class="badge opt">${g.required ? '필수' : '선택'}</span>`, OPTION_HELP[g.id] || g.help,
+        `<div class="picks" role="radiogroup" aria-label="${OPTION_TITLE[g.id] || g.label}">${buttons}</div>`, g.onlyTemp ? `data-only="${g.onlyTemp}"` : '');
     }).join('');
-    return `<section class="scr" aria-label="옵션 선택">${header('menu')}
+    return `<section class="scr" aria-label="옵션 선택">${header(S.opt.editId ? 'edit' : 'menu')}
       <div class="hero">
-        <div class="hero-top"><div><h1>${p.name}</h1><button class="btn btn-text" data-a="more" aria-expanded="false" aria-controls="more"><span>자세히 보기</span>${icon('chevron-down')}</button></div><strong class="price-tag" id="unit"></strong></div>
         <img class="mult" id="optImg" alt="${p.name}">
-        <div id="more" hidden></div>
+        <div><h1>${p.name}</h1><p class="base"><span>기본 가격</span><strong id="unit"></strong></p>
+          <button class="btn btn-secondary" data-a="more" aria-expanded="false" aria-controls="more"><span>상품 정보 보기</span>${icon('chevron-down')}</button></div>
       </div>
-      <div class="sheet">${temps}${groups}
+      <div class="sheet"><div id="more" hidden></div>${temps}${groups}
         <div class="group line"><h2>수량</h2><div class="stepper"><button class="icon-btn" data-a="qty" data-v="-1" aria-label="수량 줄이기">${icon('minus')}</button><output></output><button class="icon-btn" data-a="qty" data-v="1" aria-label="수량 늘리기">${icon('plus')}</button></div></div>
-        <p class="hint" role="status"></p>
-        <button class="btn btn-primary cta" data-a="add" id="addBtn"></button>
-      </div></section>`;
+      </div>
+      <div class="cta-bar"><p class="hint" role="alert"></p><button class="btn btn-primary cta" data-a="add" id="addBtn"></button></div></section>`;
   },
   review() {
     return `<section class="scr" aria-label="주문 확인">${steps(1)}
-      <div class="bar-top"><button class="btn btn-secondary" data-a="menu">${icon('chevron-left')}메뉴 더 담기</button><button class="btn btn-text" data-a="home">${icon('house')}처음으로</button></div>
-      <div class="title"><h1>주문서</h1><p class="cap">직접 확인해 주세요</p></div>
-      <div class="receipt-clip"><div class="receipt"><h2>UXPRESSO ORDER</h2><div class="rows">${rows(true)}</div><div class="total"></div></div></div>
-      <div class="where"><h2>어디에서 드시나요?</h2><div class="tiles2">
-        <button data-a="type" data-v="매장에서 먹기">${icon('utensils')}매장에서 먹기</button><button data-a="type" data-v="포장하기">${icon('shopping-bag')}포장하기</button></div>
-        <p class="cap">누르면 할인·적립·결제로 넘어가요.</p></div></section>`;
+      <div class="bar-top">${helpBtn()}<button class="btn btn-text" data-a="home">${icon('house')}처음으로</button></div>
+      <div class="title"><h1>주문 내역을 확인해 주세요.</h1><p class="cap">메뉴와 수량이 맞는지 확인해 주세요.</p></div>
+      <div class="rows">${rows(true)}</div>
+      <div class="where"><h2>어디에서 드시나요?</h2><div class="tiles2" role="radiogroup" aria-label="식사 방법">
+        <button role="radio" data-a="type" data-v="매장에서 먹기">${icon('utensils')}매장에서 먹기</button><button role="radio" data-a="type" data-v="포장하기">${icon('shopping-bag')}포장하기</button></div></div>
+      <div class="foot"><p class="hint" role="alert"></p><div class="total"></div>
+        <div class="foot-actions"><button class="btn btn-secondary" data-a="menu">메뉴 더 담기</button><button class="btn btn-primary" data-a="toPay">할인·결제하기</button></div></div></section>`;
   },
   pay() {
     const by = Object.fromEntries(methods.map((m) => [m.id, m]));
     const tile = (id, cls = '') => {
       const m = by[id];
       if (!m) return '';
-      return `<button class="tile ${cls}" data-a="pay" data-v="${id}" ${m.supported ? '' : 'disabled'}>${mark(id)}<span>${PAY_LABEL[id]?.[0] || m.name}</span>${PAY_LABEL[id]?.[1] ? `<small>${PAY_LABEL[id][1]}</small>` : ''}${m.supported ? '' : '<small>사용할 수 없어요</small>'}</button>`;
+      return `<button class="tile ${cls}" data-a="pay" data-v="${id}" ${m.supported ? '' : 'disabled'}>${mark(id)}<span>${PAY_LABEL[id]?.[0] || m.name}</span>${PAY_LABEL[id]?.[1] ? `<small>${PAY_LABEL[id][1]}</small>` : ''}${m.supported ? '' : '<small>현재 사용할 수 없어요</small>'}</button>`;
     };
-    const off = (id, name, cls = '') => `<button class="tile ${cls}" disabled>${mark(id)}<span>${name}</span></button>`;
+    const off = (id, name) => `<button class="tile" disabled>${mark(id)}<span>${name}</span><small>이 시연에서는<br>사용할 수 없어요</small></button>`;
     return `<section class="scr" aria-label="할인과 결제">${steps(2)}
-      <div class="bar-top"><button class="btn btn-secondary" data-a="review">${icon('chevron-left')}주문서로</button><span class="cap">${S.type}</span></div>
+      <div class="bar-top"><button class="btn btn-secondary" data-a="review">${icon('chevron-left')}주문서로</button><span class="cap">${S.type}</span>${helpBtn()}</div>
       <div class="pay-list">
-        <div class="step-title"><span class="badge">STEP 1</span><h2>할인·적립을 선택해 주세요</h2></div>
+        <div class="step-title"><h2>할인·적립 혜택이 있나요?</h2><span class="badge opt">선택</span></div>
+        <p class="cap">해당하는 혜택이 없다면 아래에서 바로 결제할 수 있어요.</p>
         <div class="discounts">
-          <button class="tile wide" data-a="stampOpen">${mark('stamp')}<span>스탬프 적립</span>${S.stamp ? '<span class="stamp">적용됨</span>' : ''}</button>
-          ${off('kt', 'KT 멤버십', 'wide')}${off('tmem', 'T 멤버십', 'wide')}${off('cjone', 'CJ ONE 포인트', 'wide')}
-          ${off('kia', '기아멤버스', 'wide')}${off('uju', 'SKT 우주패스', 'wide')}${off('megacoupon', '메가쿠폰', 'wide')}
+          <button class="tile" data-a="stampOpen">${mark('stamp')}<span>스탬프 적립</span>${S.stamp ? '<span class="stamp">적용됨</span>' : ''}</button>
+          ${off('kt', 'KT 멤버십')}${off('tmem', 'T 멤버십')}${off('cjone', 'CJ ONE 포인트')}
+          ${off('kia', '기아멤버스')}${off('uju', 'SKT 우주패스')}${off('megacoupon', '메가쿠폰')}
         </div>
-        <p class="cap">지금은 스탬프 적립만 쓸 수 있어요. 할인이 없으면 아래에서 바로 결제해요.</p>
-        <div class="step-title"><span class="badge">STEP 2</span><h2>결제 수단을 선택해 주세요</h2></div>
-        <div class="methods">
-          ${tile('card', 'big')}${tile('appcard', 'big')}<span></span>
-          ${['kakao', 'payco', 'naver', 'zero', 'paybook', 'hana', 'kbpay', 'sol', 'daangn', 'alipay', 'mobilegift', 'prepaid', 'cjgift'].map((id) => tile(id)).join('')}
-          ${off('mpoint', '현대 M포인트')}${tile('cash')}
-        </div>
+        <div class="step-title"><h2>어떻게 결제하시겠어요?</h2></div>
+        <h3>카드 결제</h3>
+        <div class="methods two">${tile('card', 'big')}${tile('appcard', 'big')}</div>
+        <h3>간편결제</h3>
+        <div class="methods">${['kakao', 'payco', 'naver', 'zero', 'paybook', 'hana', 'kbpay', 'sol', 'daangn', 'alipay'].map((id) => tile(id)).join('')}</div>
+        <h3>상품권 및 기타 결제</h3>
+        <div class="methods">${['mobilegift', 'prepaid', 'cjgift'].map((id) => tile(id)).join('')}${off('mpoint', '현대 M포인트')}${tile('cash')}</div>
         ${methods.length ? '' : '<p class="empty">결제 수단을 불러오지 못했어요.<br>직원에게 알려 주세요.</p>'}
       </div>
       <div class="paybar"><div><span>주문금액</span><b>${won(total())}</b></div><div><span>결제할 금액</span><strong>${won(total())}</strong></div></div></section>`;
@@ -173,10 +175,10 @@ const VIEWS = {
   proc() {
     return `<section class="scr proc" aria-label="결제 처리" aria-live="polite">
       <svg viewBox="0 -70 120 215" width="300" height="538" aria-hidden="true"><defs><clipPath id="cupPay"><path d="${cupPath}"/></clipPath></defs>
-        <rect x="48" y="-70" width="24" height="24" rx="4" fill="#231F20"/><line class="flow" x1="60" y1="-46" x2="60" y2="118" stroke="#6B4226" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10"/>
-        <g clip-path="url(#cupPay)"><g class="liqrise">${wavePath('#F8DA29', 'wave')}</g></g>
-        <path d="${cupPath}" fill="none" stroke="#231F20" stroke-width="4" stroke-linejoin="round"/><rect x="8" y="4" width="104" height="14" rx="4" fill="#231F20"/></svg>
-      <div><h1>결제 확인 중</h1><p><b>${S.method.name}</b> · ${won(total())}</p><p class="cap">화면의 안내에 따라 결제해 주세요.<br>확인이 끝날 때까지 다시 결제하지 마세요.</p></div>
+        <rect x="48" y="-70" width="24" height="24" rx="4" fill="#171717"/><line class="flow" x1="60" y1="-46" x2="60" y2="118" stroke="#6B4226" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10"/>
+        <g clip-path="url(#cupPay)"><g class="liqrise">${wavePath('#FFDC00', 'wave')}</g></g>
+        <path d="${cupPath}" fill="none" stroke="#171717" stroke-width="4" stroke-linejoin="round"/><rect x="8" y="4" width="104" height="14" rx="4" fill="#171717"/></svg>
+      <div><h1>결제를 진행하고 있어요.</h1><p><b>${S.method.name}</b> · ${won(total())}</p><p class="cap">잠시만 기다려 주세요.<br>확인이 끝날 때까지 다시 결제하지 마세요.</p></div>
       <p class="notice">모의 결제예요. 실제로 결제되지 않아요.</p></section>`;
   },
   done() {
@@ -192,10 +194,14 @@ const VIEWS = {
 
 function rows(enter) {
   if (!S.items.length) return '<p class="empty">담은 메뉴가 없어요.<br>메뉴를 더 담아 주세요.</p>';
-  return S.items.map((i, n) => `<div class="item ${enter ? 'enter' : ''}" style="animation-delay:${300 + n * 100}ms">${pic(P[i.pid], i.temp)}
-    <div class="info"><b>${itemName(i)}</b><strong>${won(i.unit * i.qty)}</strong></div>
-    <div class="stepper"><button class="icon-btn" data-a="rowQty" data-v="-1" data-id="${i.id}" aria-label="수량 줄이기" ${i.qty <= 1 ? 'disabled' : ''}>${icon('minus')}</button><output>${i.qty}</output><button class="icon-btn" data-a="rowQty" data-v="1" data-id="${i.id}" aria-label="수량 늘리기" ${i.qty >= 9 ? 'disabled' : ''}>${icon('plus')}</button></div>
-    <button class="btn btn-destructive" data-a="del" data-id="${i.id}" aria-label="${itemName(i)} 삭제">${icon('trash-2')}</button></div>`).join('');
+  return S.items.map((i, n) => {
+    const p = P[i.pid];
+    const opts = chosen(i.pid, i.opts).map(({ group, choice }) => `<p class="opt-line">${group.id === 'ice' ? `얼음 ${choice.label}` : choice.label}${choice.price ? ` +${won(choice.price)}` : ''}</p>`).join('');
+    return `<div class="item ${enter ? 'enter' : ''}" style="animation-delay:${100 + n * 80}ms">${pic(p, i.temp)}
+    <div class="info"><b>${p.name}</b>${i.temp ? `<p class="temp-line">${i.temp} · ${TEMP_KR[i.temp]}</p>` : ''}${opts}
+      <div class="amount-row"><div class="stepper"><button class="icon-btn" data-a="rowQty" data-v="-1" data-id="${i.id}" aria-label="수량 줄이기" ${i.qty <= 1 ? 'disabled' : ''}>${icon('minus')}</button><output>${i.qty}</output><button class="icon-btn" data-a="rowQty" data-v="1" data-id="${i.id}" aria-label="수량 늘리기" ${i.qty >= 9 ? 'disabled' : ''}>${icon('plus')}</button></div><strong>${won(i.unit * i.qty)}</strong></div>
+      <div class="item-actions">${p.temps.length > 1 || p.options.length ? `<button class="btn btn-secondary" data-a="editItem" data-id="${i.id}" aria-label="${itemName(i)} 옵션 수정">옵션 수정</button>` : ''}<button class="btn btn-destructive" data-a="del" data-id="${i.id}" aria-label="${itemName(i)} 삭제">삭제</button></div></div></div>`;
+  }).join('');
 }
 
 /* ---------- 부분 갱신: DOM을 유지해야 CSS 전환이 이어진다 ---------- */
@@ -209,6 +215,8 @@ function syncMenu() {
     return `<button class="card" data-a="open" data-v="${p.id}"><span class="shot-bg">${pic(p, t)}</span>${p.badge ? `<span class="badge">${p.badge}</span>` : ''}<b>${p.name}</b><strong>${won(unit(p.id, t))}</strong></button>`;
   }).join('')}</div>` : '<p class="empty">이 분류는 준비 중이에요.<br>다른 메뉴를 골라 주세요.</p>';
   $('#grid').scrollTop = 0;
+  $('.more-hint').hidden = true;
+  $('.more-hint').hidden = $('#grid').scrollHeight <= $('#grid').clientHeight;
   syncCart();
 }
 function syncCart() {
@@ -216,8 +224,8 @@ function syncCart() {
   const kinds = [...new Map(S.items.map((i) => [i.pid, i])).values()]; // 상품 종류 (온도·옵션이 달라도 1종)
   const name = kinds.length && P[kinds[0].pid].name;
   const text = !n ? '아직 담은 메뉴가 없어요.' : kinds.length > 1 ? `${name} 외 ${kinds.length - 1}종` : `${name} ${n}개`;
-  $('.cart .count').textContent = `· 총 ${n}개`;
-  $('.cart .products').innerHTML = `${kinds.slice(0, 3).map((i) => `<span class="thumb-img">${pic(P[i.pid], i.temp)}</span>`).join('')}<p>${text}</p>`;
+  $('.cart .count').textContent = `${n}개`;
+  $('.cart .products').innerHTML = `${n ? `<span class="thumb-img">${pic(P[kinds[0].pid], kinds[0].temp)}</span>` : ''}<p>${text}</p>`;
   $('.cart .amount strong').textContent = won(total());
   $('.cart .btn-primary').disabled = !n;
   $('.cart .btn-destructive').style.visibility = n ? 'visible' : 'hidden'; // 자리를 유지해 레이아웃이 움직이지 않게
@@ -226,25 +234,16 @@ function syncOpt() {
   const o = S.opt, p = P[o.pid];
   const temp = o.temp || dtemp(p);
   for (const g of p.options) if (g.onlyTemp && o.temp !== g.onlyTemp) delete o.opts[g.id];
-  $('#unit').textContent = won(unit(o.pid, o.temp));
+  $('#unit').textContent = won(unit(o.pid, o.temp)); // 기본 가격: 옵션·수량을 넣지 않은 값
   $('#optImg').src = src(p, temp);
   $$('.temp button').forEach((b) => b.setAttribute('aria-checked', b.dataset.v === o.temp));
-  const thumb = $('.temp .thumb'); // 처음엔 제자리에 나타나고, 바꿀 때만 미끄러진다
-  if (thumb) {
-    thumb.classList.toggle('right', o.temp === 'ICE');
-    void thumb.offsetWidth;
-    thumb.classList.toggle('on', !!o.temp);
-  }
-  $$('.cup-btn').forEach((b) => b.setAttribute('aria-pressed', (o.opts.shot || 0) >= +b.dataset.v));
   $$('.group[data-only]').forEach((g) => { g.hidden = g.dataset.only !== o.temp; });
   $$('[data-a=option]').forEach((b) => b.setAttribute('aria-checked', (o.opts[b.dataset.g] || 0) === +b.dataset.v));
-  $('.stepper output').textContent = o.qty;
+  $('.sheet .stepper output').textContent = o.qty;
   $('[data-a=qty][data-v="-1"]').disabled = o.qty <= 1;
   $('[data-a=qty][data-v="1"]').disabled = o.qty >= 9;
-  const need = p.temps.length && !o.temp;
-  $('.sheet .hint').textContent = need ? '온도를 선택하면 장바구니에 담을 수 있어요.' : '';
-  $('#addBtn').disabled = need;
-  $('#addBtn').textContent = `${won(unit(o.pid, o.temp, o.opts) * o.qty)} · 담기`;
+  if (o.temp) $('.cta-bar .hint').textContent = '';
+  $('#addBtn').textContent = `${won(unit(o.pid, o.temp, o.opts) * o.qty)} · ${o.editId ? '수정 완료' : '장바구니 담기'}`;
   // 영양 정보는 확인된 값만 보여준다
   const info = p.info[temp] || p.info.one || Object.values(p.info)[0];
   const date = p.info_source.match(/\d{4}-\d{2}-\d{2}/)?.[0];
@@ -254,8 +253,9 @@ function syncOpt() {
 }
 function syncReview(redraw) {
   if (redraw) $('.rows').innerHTML = rows(false);
-  $('.total').innerHTML = `<span>총 ${count()}개</span><strong>${won(total())}</strong>`;
-  $$('.tiles2 button').forEach((b) => { b.disabled = !S.items.length; });
+  $('.total').innerHTML = `<span>주문금액 · 총 ${count()}개</span><strong>${won(total())}</strong>`;
+  $$('.tiles2 button').forEach((b) => { b.disabled = !S.items.length; b.setAttribute('aria-checked', b.dataset.v === S.type); });
+  $('[data-a=toPay]').disabled = !S.items.length;
   icons();
 }
 
@@ -295,7 +295,7 @@ function orbitTick() {
 }
 // 컵이 차오르는 전환
 function nav(name, inputMethod = 'system') {
-  fx.innerHTML = `<div class="wipe">${cupSvg('cupWipe', 220, 256, '#231F20', `<g class="liq">${wavePath('#231F20', 'wave')}</g>`)}</div>`;
+  fx.innerHTML = `<div class="wipe">${cupSvg('cupWipe', 220, 256, '#171717', `<g class="liq">${wavePath('#171717', 'wave')}</g>`)}</div>`;
   setTimeout(() => show(name, inputMethod), 400);
   setTimeout(() => { $('.wipe', fx)?.remove(); }, 860);
 }
@@ -324,7 +324,7 @@ function add({ pid, temp, qty, opts = {} }, inputMethod = 'touch') {
   const cartIcon = $('.cart-title svg');
   cartIcon?.classList.remove('bump'); void cartIcon?.getBoundingClientRect(); cartIcon?.classList.add('bump');
   const added = $('.cart .added');
-  added.textContent = '장바구니에 담았어요.';
+  added.textContent = `${P[pid].name} ${qty}개를 장바구니에 담았어요.`;
   later(() => { added.textContent = ''; }, 2000);
   const price = unit(pid, temp, opts);
   trackEvent('customization_completed', { product_id: pid, temperature: temp || undefined, quantity: qty, unit_price: price }, { inputMethod });
@@ -357,18 +357,20 @@ async function pay(id) {
       completeOrderSession({ payment_method: id, payment_status: 'approved', order_amount: total(), final_amount: total(), currency: 'KRW', duration_seconds: Math.round((Date.now() - getOrderSession().started_at) / 1000) });
       orderNo += 1; return nav('done', 'system');
     }
+    if (r.status !== 'failed') throw new Error('unknown payment status');
     trackEvent('payment_failed', { payment_method: id, payment_status: 'failed', error_type: 'declined', duration_seconds: Math.round((Date.now() - started) / 1000) }, { inputMethod: 'system' });
     failDialog(r.reason || '결제가 완료되지 않았어요.', r.solution || '결제 수단을 확인한 후 다시 시도해 주세요.');
   } catch {
     // 결과 불명: 같은 key를 유지해 중복 결제를 막고, 자동 초기화도 하지 않는다
     S.unknown = true;
     endOrderSession('payment_status_unknown', { payment_method: id, error_type: 'network', duration_seconds: Math.round((Date.now() - started) / 1000) });
-    failDialog('결제 결과를 확인하지 못했어요.', '직원에게 알려 주세요. 담은 메뉴는 그대로예요.');
+    // 다시 결제하는 길을 두지 않는다. 직원 확인 뒤 고객이 눌러야만 처음으로 간다
+    open(`<h2>${icon('circle-alert')} 결제 결과를 확인하지 못했어요.</h2><p>중복 결제를 막기 위해 다시 결제하지 말고 직원에게 알려 주세요.</p><div class="pair"><button class="btn btn-primary" data-a="reset">직원 확인 후 처음으로</button></div>`);
   }
 }
 function failDialog(reason, solution) {
   show('pay');
-  open(`<h2>${icon('circle-alert')} ${reason}</h2><p>${solution}</p><div class="pair"><button class="btn btn-secondary" data-a="close">다른 결제 수단</button><button class="btn btn-primary" data-a="pay" data-v="${S.method.id}">다시 시도하기</button></div>`);
+  open(`<h2>${icon('circle-alert')} 결제가 완료되지 않았어요.</h2><p>${reason}</p><p>${solution}</p><div class="pair"><button class="btn btn-secondary" data-a="close">다른 결제 수단</button><button class="btn btn-primary" data-a="pay" data-v="${S.method.id}">다시 결제하기</button></div>`);
 }
 
 /* ---------- 대화상자 ---------- */
@@ -393,7 +395,6 @@ function renderVoice() {
   if (b) { b.className = `btn ${v ? 'btn-secondary' : 'btn-voice'}`; b.innerHTML = `${icon('mic')}${v ? '음성 종료' : '음성 주문'}`; }
   voiceEl.hidden = !v;
   if (!v) { voiceEl.innerHTML = ''; return icons(); }
-  voiceEl.classList.toggle('low', S.screen === 'opt');
   const title = { listening: '듣고 있어요.', processing: '확인하고 있어요.', confirming: '이 메뉴가 맞나요?', asking: '알려 주세요.', success: '담았어요!', speaking: '답하고 있어요.', error: v.live === 'off' && v.reply ? '음성 주문을 쓸 수 없어요.' : '잘 듣지 못했어요.' }[v.status] || '화면을 확인해 주세요.';
   const live = ['listening', 'processing'].includes(v.status);
   const p = v.pending && P[v.pending.pid];
@@ -402,10 +403,10 @@ function renderVoice() {
       <button class="btn btn-secondary" data-a="endVoice" style="color:var(--black)">종료</button></div>
     ${v.said ? `<div><p class="cap">말씀하신 내용</p><p class="said">“${v.said}”</p></div>` : ''}
     ${v.reply ? `<div><p class="reply">${v.reply}</p><p class="cap">${v.next}</p></div>` : ''}
-    ${v.status === 'confirming' && p ? `<div class="pending">${pic(p, v.pending.temp)}<div><b>${p.name}</b><p class="cap" style="color:var(--gray-70)">${v.pending.temp === 'HOT' ? 'HOT 따뜻하게' : 'ICE 차갑게'} · ${v.pending.qty}잔</p><strong>${won(unit(p.id, v.pending.temp) * v.pending.qty)}</strong></div>
+    ${p && v.status !== 'asking' ? `<div class="pending">${pic(p, v.pending.temp)}<div><b>${p.name}</b><p class="cap" style="color:var(--gray-70)">${[v.pending.temp && `${v.pending.temp} ${TEMP_KR[v.pending.temp]}`, ...chosen(p.id, v.pending.opts || {}).map(({ group, choice }) => (group.id === 'ice' ? `얼음 ${choice.label}` : choice.label)), `${v.pending.qty}개`].filter(Boolean).join(' · ')}</p><strong>${won(unit(p.id, v.pending.temp, v.pending.opts || {}) * v.pending.qty)}</strong></div>
       <button class="btn btn-secondary" data-a="editPending">수정</button><button class="btn btn-primary" data-a="confirmPending" style="height:88px">담기</button></div>` : ''}
     ${v.status === 'asking' ? '<div class="pair"><button class="btn btn-secondary" style="color:var(--black)" data-a="askTemp" data-v="HOT">HOT 따뜻하게</button><button class="btn btn-secondary" style="color:var(--black)" data-a="askTemp" data-v="ICE">ICE 차갑게</button></div>' : ''}
-    ${v.status === 'error' ? `<div class="pair">${v.noRetry ? '' : '<button class="btn btn-primary" style="height:88px" data-a="retry">다시 말하기</button>'}<button class="btn ${v.noRetry ? 'btn-primary' : 'btn-secondary'}" ${v.noRetry ? 'style="height:88px"' : 'style="color:var(--black)"'} data-a="endVoice">화면에서 선택하기</button></div>` : ''}`;
+    ${v.status === 'error' ? `<div class="pair">${v.noRetry ? '' : '<button class="btn btn-primary" style="height:88px" data-a="retry">다시 말하기</button>'}<button class="btn ${v.noRetry ? 'btn-primary' : 'btn-secondary'}" ${v.noRetry ? 'style="height:88px"' : 'style="color:var(--black)"'} data-a="endVoice">직접 선택하기</button></div>` : ''}`;
   icons();
 }
 function say(k) {
@@ -449,7 +450,25 @@ function selCat(c, inputMethod = 'touch') {
 }
 
 /* ---------- 이벤트 ---------- */
+const HELP = {
+  menu: '왼쪽에서 종류를 고르고 메뉴 사진을 눌러 주세요. 다 담았으면 아래의 주문 확인을 눌러 주세요.',
+  opt: '온도와 옵션을 고른 뒤 아래의 노란 버튼을 눌러 주세요. 추가 옵션은 고르지 않아도 돼요.',
+  review: '메뉴와 수량을 확인해 주세요. 매장에서 먹기나 포장하기를 고른 뒤 할인·결제하기를 눌러 주세요.',
+  pay: '할인·적립은 고르지 않아도 돼요. 결제 수단을 누르면 바로 결제가 시작돼요.',
+};
+function saveEdit() {
+  const { editId, pid, temp, qty, opts } = S.opt;
+  const item = S.items.find((i) => i.id === editId);
+  const twin = S.items.find((i) => i !== item && i.pid === pid && i.temp === temp && JSON.stringify(chosen(pid, i.opts)) === JSON.stringify(chosen(pid, opts)));
+  if (twin) { twin.qty = Math.min(9, twin.qty + qty); S.items = S.items.filter((i) => i !== item); }
+  else if (item) Object.assign(item, { temp, qty, opts: { ...opts }, unit: unit(pid, temp, opts) });
+  S.key = ''; S.attempt = 0; S.opt = null; show('review', 'touch');
+  trackEvent('cart_item_edited', { ...cartMetrics(S.items, total()), product_id: pid, quantity: qty, edit_type: 'options' }, { inputMethod: 'touch' });
+}
 const A = {
+  help: () => { trackEvent('help_opened', { help_type: S.screen }, { inputMethod: 'touch' }); open(`<h2>${icon('circle-help')} 도움말</h2><p>${HELP[S.screen]}</p><p>더 도움이 필요하면 직원에게 말씀해 주세요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'help'); },
+  editItem: (_, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); S.opt = { pid: i.pid, temp: i.temp, qty: i.qty, opts: { ...i.opts }, editId: i.id }; show('opt', 'touch'); },
+  cancelEdit: () => { S.opt = null; show('review', 'touch'); },
   home: () => (S.items.length ? open('<h2>주문을 끝낼까요?</h2><p>담은 메뉴가 모두 지워져요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button><button class="btn btn-secondary" data-a="reset">주문 종료하기</button></div>', 'order-cancel') : reset()),
   reset: () => reset('cancelled'), close: () => {
     if (dialogKind === 'cart-clear') trackEvent('cart_clear_cancelled', cartMetrics(S.items, total()), { inputMethod: 'touch' });
@@ -474,30 +493,43 @@ const A = {
   menu: () => { if (S.screen === 'opt') trackEvent('product_detail_closed', { product_id: S.opt.pid }, { inputMethod: 'touch' }); else if (S.screen === 'review') trackEvent('continue_shopping_selected', {}, { inputMethod: 'touch' }); S.opt = null; show('menu', 'touch'); },
   temp: (v) => { S.opt.temp = v; syncOpt(); trackEvent('temperature_selected', { product_id: S.opt.pid, temperature: v }, { inputMethod: 'touch' }); },
   option: (v, el) => { const previous = S.opt.opts[el.dataset.g]; if (+v) S.opt.opts[el.dataset.g] = +v; else delete S.opt.opts[el.dataset.g]; syncOpt(); trackEvent(previous == null ? 'option_selected' : 'option_changed', { product_id: S.opt.pid, option_type: el.dataset.g, option_value: v, previous_option_value: previous == null ? undefined : String(previous) }, { inputMethod: 'touch' }); },
-  shot: (v) => { const previous = S.opt.opts.shot || 0; const n = previous === +v ? v - 1 : +v; if (n) S.opt.opts.shot = n; else delete S.opt.opts.shot; syncOpt(); trackEvent(previous ? 'option_changed' : 'option_selected', { product_id: S.opt.pid, option_type: 'shot', option_value: String(n), previous_option_value: String(previous) }, { inputMethod: 'touch' }); },
   more: (_, el) => {
     const opened = $('#more').hidden;
     $('#more').hidden = !opened;
     el.setAttribute('aria-expanded', opened);
-    el.innerHTML = `<span>${opened ? '접기' : '자세히 보기'}</span>${icon(opened ? 'chevron-up' : 'chevron-down')}`;
+    el.innerHTML = `<span>${opened ? '접기' : '상품 정보 보기'}</span>${icon(opened ? 'chevron-up' : 'chevron-down')}`;
     icons();
   },
   qty: (v) => { const previous = S.opt.qty; S.opt.qty = Math.max(1, Math.min(9, S.opt.qty + +v)); syncOpt(); trackEvent('quantity_changed', { product_id: S.opt.pid, previous_quantity: previous, quantity: S.opt.qty }, { inputMethod: 'touch' }); },
-  add: () => { const talking = !!S.voice; add(S.opt); if (talking) added(); },
-  askClear: () => { trackEvent('cart_clear_requested', cartMetrics(S.items, total()), { inputMethod: 'touch' }); open('<h2 class="cart-modal">담은 메뉴를 모두 삭제할까요?</h2><p>장바구니에 담긴 메뉴가 모두 삭제돼요.</p><div class="pair"><button class="btn btn-destructive" data-a="clear">전체 삭제</button><button class="btn btn-primary" data-a="close" autofocus>계속 주문하기</button></div>', 'cart-clear'); },
+  add: () => {
+    if (P[S.opt.pid].temps.length && !S.opt.temp) {
+      $('.cta-bar .hint').textContent = '온도를 먼저 선택해 주세요. HOT 또는 ICE를 눌러 주세요.';
+      $('#tempGroup')?.scrollIntoView({ block: 'nearest' });
+      return trackEvent('required_option_missing', { product_id: S.opt.pid, option_type: 'temperature' }, { inputMethod: 'touch' });
+    }
+    if (S.opt.editId) return saveEdit();
+    const talking = !!S.voice; add(S.opt); if (talking) added();
+  },
+  askClear: () => { trackEvent('cart_clear_requested', cartMetrics(S.items, total()), { inputMethod: 'touch' }); open('<h2 class="cart-modal">담은 메뉴를 모두 삭제할까요?</h2><p>장바구니에 담은 메뉴가 모두 삭제돼요.</p><div class="pair"><button class="btn btn-secondary" data-a="close" autofocus>취소</button><button class="btn btn-destructive" data-a="clear">전체 삭제</button></div>', 'cart-clear'); },
   clear: () => { const before = cartMetrics(S.items, total()); S.items = []; S.key = ''; S.attempt = 0; dialogKind = ''; dlg.close(); syncCart(); trackEvent('cart_cleared', before, { inputMethod: 'touch' }); },
   review: () => { if (S.items.length) nav('review', 'touch'); },
   rowQty: (v, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); const previous = i.qty; i.qty = Math.max(1, Math.min(9, i.qty + +v)); S.key = ''; S.attempt = 0; syncReview(true); trackEvent('cart_quantity_changed', { ...cartMetrics(S.items, total()), product_id: i.pid, previous_quantity: previous, quantity: i.qty }, { inputMethod: 'touch' }); },
   del: (_, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); S.items = S.items.filter((x) => x.id !== +el.dataset.id); S.key = ''; S.attempt = 0; syncReview(true); trackEvent('cart_item_removed', { ...cartMetrics(S.items, total()), product_id: i.pid, previous_quantity: i.qty, quantity: 0 }, { inputMethod: 'touch' }); },
-  type: (v) => { S.type = v; setOrderType(v); trackEvent('order_type_selected', { order_type: v }, { inputMethod: 'touch' }); trackEvent('order_reviewed', { ...cartMetrics(S.items, total()), order_type: v }, { inputMethod: 'touch' }); nav('pay', 'touch'); },
+  type: (v) => { S.type = v; setOrderType(v); $('.foot .hint').textContent = ''; syncReview(); trackEvent('order_type_selected', { order_type: v }, { inputMethod: 'touch' }); },
+  toPay: () => {
+    if (!S.items.length) return;
+    if (!S.type) { $('.foot .hint').textContent = '매장에서 먹기 또는 포장하기를 먼저 선택해 주세요.'; return; }
+    trackEvent('order_reviewed', { ...cartMetrics(S.items, total()), order_type: S.type }, { inputMethod: 'touch' });
+    nav('pay', 'touch');
+  },
   stampOpen: () => { phone = ''; trackEvent('benefit_selected', { benefit_type: 'stamp' }, { inputMethod: 'touch' }); stampDialog(); },
   key: (k) => { phone = k === '전체 지우기' ? '' : k === '한 글자 지우기' ? phone.slice(0, -1) : (phone + k).slice(0, 11); stampDialog(); },
   stamp: () => { S.stamp = true; dlg.close(); trackEvent('stamp_selected', { benefit_type: 'stamp' }, { inputMethod: 'touch' }); trackEvent('benefit_applied', { benefit_type: 'stamp', discount_amount: 0 }, { inputMethod: 'touch' }); show('pay', 'touch'); },
   pay: (v) => { dlg.close(); pay(v); },
   receipt: (v) => { $('#rmsg').textContent = v; },
   say, retry: () => { trackEvent('voice_retry_requested', { error_type: 'recognition_or_connection' }, { inputMethod: 'voice' }); live.start(); },
-  confirmPending: () => { add({ ...S.voice.pending }); added(); },
-  editPending: () => { const p = S.voice.pending; openOpt(p.pid, { temp: p.temp, qty: p.qty }); V({ status: 'responding', pending: null, reply: '옵션 화면에서 직접 고쳐 주세요.', next: '말로도, 눌러서도 바꿀 수 있어요.' }); },
+  confirmPending: () => { const { pid, temp, qty, opts } = S.voice.pending; add({ pid, temp, qty, opts }); trackEvent('voice_result_confirmed', { product_id: pid }, { inputMethod: 'touch' }); added(); },
+  editPending: () => { const p = S.voice.pending; openOpt(p.pid, { temp: p.temp, qty: p.qty, opts: { ...p.opts } }); V({ status: 'responding', pending: null, reply: '옵션 화면에서 직접 고쳐 주세요.', next: '말로도, 눌러서도 바꿀 수 있어요.' }); },
   askTemp: (v) => V({ status: 'confirming', pending: { ...S.voice.pending, temp: v }, reply: '선택한 메뉴를 확인해 주세요.', next: '맞으면 담기를 눌러 주세요.' }),
 };
 stage.addEventListener('click', (e) => {
@@ -532,7 +564,7 @@ const live = createLive({
   S: () => S, P, products, CATS, REC, SUBS,
   count, total, unit,
   optLabels: (i) => chosen(i.pid, i.opts).map(({ group, choice }) => (group.id === 'ice' ? `얼음 ${choice.label}` : choice.label)),
-  add, openOpt, selCat, nav, askClear: () => A.askClear(), endVoice, V,
+  add, openOpt, selCat, nav, alive: () => onUse(), askClear: () => A.askClear(), endVoice, V,
   track: (name, properties = {}, options = {}) => trackEvent(name, properties, { inputMethod: 'voice', ...options }),
   afterCartChange: () => { S.key = ''; S.attempt = 0; if (S.screen === 'menu') syncCart(); },
 });
