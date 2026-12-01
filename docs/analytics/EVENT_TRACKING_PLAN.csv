@@ -1,0 +1,30 @@
+event_name,trigger,input_method,important_parameters,status
+order_started,첫 주문 행동,touch|voice,order_stage,implemented
+category_selected,카테고리 상태 변경,touch|voice,category_id|category_name|previous_category,implemented
+subcategory_selected,하위 분류 상태 변경,touch,subcategory_id|category_id,implemented
+product_selected,상품 상세 진입,touch|voice,product_id|category_id,implemented
+product_detail_viewed,상품 상세 렌더링,touch|voice,product_id|category_id,implemented
+temperature_selected,온도 상태 변경,touch,product_id|temperature,implemented
+option_selected,옵션 최초 선택,touch,product_id|option_type|option_value,implemented
+option_changed,옵션 값 변경,touch,product_id|option_type|previous_option_value,implemented
+quantity_changed,상세 수량 변경,touch,product_id|previous_quantity|quantity,implemented
+add_to_cart,장바구니 상태 변경 성공,touch|voice,currency|value|items,implemented
+voice_recognition_failed,Live 오류 수신,voice,error_type|recognition_status,implemented
+voice_intent_matched,도구 적용 성공,voice,intent_type|product_id,implemented
+voice_intent_unmatched,도구 적용 거절,voice,intent_type|error_type,implemented
+cart_item_removed,주문서 상품 삭제 성공,touch,product_id|cart_item_count|cart_amount,implemented
+cart_quantity_changed,주문서 수량 변경 성공,touch,product_id|previous_quantity|quantity,implemented
+cart_clear_requested,전체 삭제 확인창 표시,touch,cart_item_count|cart_amount,implemented
+cart_clear_cancelled,전체 삭제 취소,touch,cart_item_count|cart_amount,implemented
+cart_cleared,전체 삭제 완료,touch,cart_item_count|cart_amount,implemented
+order_review_viewed,주문서 화면 진입,touch|voice,cart_item_count|cart_amount,implemented
+order_type_selected,매장/포장 확정,touch,order_type,implemented
+payment_started,모의 결제 API 요청,touch,payment_method|order_amount|currency,implemented
+payment_succeeded,승인 결과 확인,system,payment_method|duration_seconds,implemented
+payment_failed,실패 결과 확인,system,payment_method|error_type,implemented
+payment_status_unknown,네트워크 등으로 결과 불명,system,payment_method|error_type,implemented
+order_completed,승인 확인 후 완료 화면 전환,system,order_amount|duration_seconds,implemented
+session_extended,시간 연장 버튼 클릭 성공,touch,extension_count|remaining_time_seconds,implemented
+session_resumed,종료 안내에서 계속 주문하기,touch,remaining_time_seconds,implemented
+session_timed_out,유예 시간 만료,system,exit_reason,implemented
+order_cancelled,사용자 주문 종료,system,exit_reason,implemented

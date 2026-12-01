@@ -1,0 +1,16 @@
+# 이벤트 추적 계획
+
+모든 주문 이벤트에는 `event_id`, `kiosk_order_id`, `ui_version`, `order_stage`, `input_method`, `environment`, `is_test_order`, `elapsed_time_ms`, `event_sequence`, `session_input_mode`가 자동 포함된다. 이벤트별 추가 필드는 코드 allowlist를 통과한 값만 전송한다.
+
+| 영역 | 실제 발생 조건 | 주요 이벤트 |
+|---|---|---|
+| 시작 | 추천 메뉴·카테고리·음성 CTA로 주문 시작 | `order_started`, `category_selected`, `voice_order_started` |
+| 탐색 | 메뉴 화면 진입, 카테고리/하위 분류 변경, 상품 상세 진입 | `menu_screen_viewed`, `subcategory_selected`, `product_selected`, `product_detail_viewed` |
+| 옵션 | 온도·옵션·수량 상태가 변경되고 담기 성공 | `temperature_selected`, `option_selected`, `option_changed`, `quantity_changed`, `customization_completed`, `add_to_cart` |
+| 음성 | Live 입력·인식·도구 적용 결과 | `voice_input_submitted`, `voice_recognition_succeeded/failed`, `voice_intent_matched/unmatched`, `voice_ui_navigated` |
+| 장바구니 | 실제 수량 변경·삭제·전체 삭제/취소 | `cart_quantity_changed`, `cart_item_removed`, `cart_clear_*` |
+| 확인 | 주문서 진입, 메뉴 더 담기, 매장/포장 확정 | `order_review_viewed`, `continue_shopping_selected`, `order_type_selected`, `order_reviewed` |
+| 결제 | 화면 진입, 적립, 수단 선택, API 결과 | `payment_screen_viewed`, `benefit_*`, `payment_started`, `payment_succeeded/failed/status_unknown`, `order_completed` |
+| 종료 | 경고, 연장, 재개, 취소, 시간 초과 | `session_warning_viewed`, `session_extended`, `session_resumed`, `order_cancelled`, `session_timed_out` |
+
+현재 UI에 없는 언어 변경·접근성 모드·도움말, 쿠폰 할인은 이벤트 정의만 보존하고 발생시키지 않는다. 실제 기능을 추가할 때 성공한 상태 변경 지점에서 연결한다.

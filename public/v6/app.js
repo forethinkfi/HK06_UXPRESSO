@@ -1,5 +1,6 @@
 // v2-I 시안의 흐름·모션을 디자인 시스템 v6로 옮긴 비공식 프로토타입. 가격·분류는 시연용(menu-data.json).
 import { createLive } from './live-adapter.js'; // Gemini Live 음성 주문 연결부 (AI 코드는 live-adapter.js·../live-client.js·서버 lib/에 있다)
+import { cartMetrics, completeOrderSession, endOrderSession, getOrderSession, incrementExtension, resetOrderSession, setOrderStage, setOrderType, startOrderSession, trackEvent } from './analytics.js';
 const IMG = 'https://ik.imagekit.io/siney0051/%EB%A9%94%EA%B0%80%EC%BB%A4%ED%94%BC_%ED%82%A4%EC%98%A4%EC%8A%A4%ED%81%AC_IMG/mega_kiosk/';
 const { categories: CATS, recommended, products } = await (await fetch('menu-data.json')).json();
 const P = Object.fromEntries(products.map((p) => [p.id, p]));
@@ -258,7 +259,7 @@ function syncReview(redraw) {
   icons();
 }
 
-function show(name) {
+function show(name, inputMethod = 'system') {
   clearTimers();
   S.screen = name;
   if (!['menu', 'opt'].includes(name)) { S.voice = null; live?.stop(); } // 주문 확인부터 마이크를 끈다
@@ -268,6 +269,12 @@ function show(name) {
   if (name === 'review') syncReview();
   if (name === 'start') orbitTick();
   if (name === 'done') later(reset, 20000);
+  if (name === 'start') { setOrderStage('start'); trackEvent('start_screen_viewed', {}, { inputMethod, dedupeKey: 'start_screen_viewed' }); }
+  if (name === 'menu') { setOrderStage('menu', 'browsing'); trackEvent('menu_screen_viewed', {}, { inputMethod }); }
+  if (name === 'opt') setOrderStage('customization', 'customizing');
+  if (name === 'review') { setOrderStage('review', 'reviewing'); trackEvent('order_review_viewed', { ...cartMetrics(S.items, total()), order_type: S.type || undefined }, { inputMethod }); }
+  if (name === 'pay') { setOrderStage('payment', 'awaiting_payment'); trackEvent('payment_screen_viewed', { order_amount: total(), currency: 'KRW' }, { inputMethod }); }
+  if (name === 'done') setOrderStage('completion', 'completed');
   renderVoice();
   icons();
   const h = $('h1', screen);
@@ -287,17 +294,26 @@ function orbitTick() {
   rotate = setInterval(() => { act = (act + 1) % ORBIT.length; draw(); }, 3200);
 }
 // 컵이 차오르는 전환
-function nav(name) {
+function nav(name, inputMethod = 'system') {
   fx.innerHTML = `<div class="wipe">${cupSvg('cupWipe', 220, 256, '#231F20', `<g class="liq">${wavePath('#231F20', 'wave')}</g>`)}</div>`;
-  setTimeout(() => show(name), 400);
+  setTimeout(() => show(name, inputMethod), 400);
   setTimeout(() => { $('.wipe', fx)?.remove(); }, 860);
 }
-function reset() { dlg.close(); S = fresh(); armIdle(); nav('start'); }
+function reset(reason = 'cancelled') {
+  const session = getOrderSession();
+  if (session && !['completed', 'cancelled', 'timed_out', 'payment_status_unknown'].includes(session.order_status)) endOrderSession(reason);
+  resetOrderSession(); dlg.close(); S = fresh(); armIdle(); nav('start', 'system');
+}
 
 /* ---------- 주문 ---------- */
 // 온도가 둘이면 직접 고르게 비워 둔다
-function openOpt(pid, extra = {}) { S.opt = { pid, temp: P[pid].temps.length === 1 ? P[pid].temps[0] : null, qty: 1, opts: {}, ...extra }; show('opt'); }
-function add({ pid, temp, qty, opts = {} }) {
+function openOpt(pid, extra = {}, inputMethod = 'touch') {
+  startOrderSession({ inputMethod });
+  S.opt = { pid, temp: P[pid].temps.length === 1 ? P[pid].temps[0] : null, qty: 1, opts: {}, ...extra }; show('opt', inputMethod);
+  trackEvent('product_selected', { product_id: pid, category_id: String(S.cat) }, { inputMethod });
+  trackEvent('product_detail_viewed', { product_id: pid, category_id: String(S.cat) }, { inputMethod });
+}
+function add({ pid, temp, qty, opts = {} }, inputMethod = 'touch') {
   const same = S.items.find((i) => i.pid === pid && i.temp === temp && JSON.stringify(chosen(i.pid, i.opts)) === JSON.stringify(chosen(pid, opts)));
   if (same) same.qty = Math.min(9, same.qty + qty);
   else S.items.push({ id: ++S.uid, pid, temp, opts: { ...opts }, qty, unit: unit(pid, temp, opts) });
@@ -310,6 +326,9 @@ function add({ pid, temp, qty, opts = {} }) {
   const added = $('.cart .added');
   added.textContent = '장바구니에 담았어요.';
   later(() => { added.textContent = ''; }, 2000);
+  const price = unit(pid, temp, opts);
+  trackEvent('customization_completed', { product_id: pid, temperature: temp || undefined, quantity: qty, unit_price: price }, { inputMethod });
+  trackEvent('add_to_cart', { currency: 'KRW', value: price * qty, product_id: pid, quantity: qty, unit_price: price, items: [{ item_id: pid, item_name: P[pid].name, price, quantity: qty, item_category: CATS[S.cat], item_variant: temp || 'one' }] }, { inputMethod });
 }
 
 /* ---------- 모의 결제 (/api/pay, 같은 key는 중복 결제되지 않음) ---------- */
@@ -323,6 +342,8 @@ async function pay(id) {
   S.attempt += 1;
   show('proc');
   const started = Date.now();
+  trackEvent('payment_method_selected', { payment_method: id }, { inputMethod: 'touch' });
+  trackEvent('payment_started', { payment_method: id, order_amount: total(), final_amount: total(), currency: 'KRW' }, { inputMethod: 'touch' });
   try {
     let r = await (await fetch('/api/pay', { method: 'POST', body: JSON.stringify({ method: id, amount: total(), key: S.key, attempt: S.attempt }) })).json();
     while (r.status === 'pending') {
@@ -330,11 +351,18 @@ async function pay(id) {
       r = await (await fetch(`/api/pay/${r.txId}`)).json();
     }
     await new Promise((ok) => setTimeout(ok, Math.max(0, 3200 - (Date.now() - started)))); // 컵 모션이 끝날 시간
-    if (r.status === 'approved') { orderNo += 1; return nav('done'); }
+    if (r.status === 'approved') {
+      const duration = Math.round((Date.now() - started) / 1000);
+      trackEvent('payment_succeeded', { payment_method: id, payment_status: 'approved', order_amount: total(), final_amount: total(), currency: 'KRW', duration_seconds: duration }, { inputMethod: 'system' });
+      completeOrderSession({ payment_method: id, payment_status: 'approved', order_amount: total(), final_amount: total(), currency: 'KRW', duration_seconds: Math.round((Date.now() - getOrderSession().started_at) / 1000) });
+      orderNo += 1; return nav('done', 'system');
+    }
+    trackEvent('payment_failed', { payment_method: id, payment_status: 'failed', error_type: 'declined', duration_seconds: Math.round((Date.now() - started) / 1000) }, { inputMethod: 'system' });
     failDialog(r.reason || '결제가 완료되지 않았어요.', r.solution || '결제 수단을 확인한 후 다시 시도해 주세요.');
   } catch {
     // 결과 불명: 같은 key를 유지해 중복 결제를 막고, 자동 초기화도 하지 않는다
     S.unknown = true;
+    endOrderSession('payment_status_unknown', { payment_method: id, error_type: 'network', duration_seconds: Math.round((Date.now() - started) / 1000) });
     failDialog('결제 결과를 확인하지 못했어요.', '직원에게 알려 주세요. 담은 메뉴는 그대로예요.');
   }
 }
@@ -345,7 +373,8 @@ function failDialog(reason, solution) {
 
 /* ---------- 대화상자 ---------- */
 // 열려 있는 동안 뒤 화면은 누를 수 없다 (바깥 터치로는 닫히지도 실행되지도 않는다)
-function open(html) { dlg.innerHTML = html; if (!dlg.open) dlg.show(); screen.inert = voiceEl.inert = true; icons(); }
+let dialogKind = '';
+function open(html, kind = '') { dialogKind = kind || dialogKind; dlg.innerHTML = html; if (!dlg.open) dlg.show(); screen.inert = voiceEl.inert = true; icons(); }
 dlg.addEventListener('close', () => { if (!dlg.open) screen.inert = voiceEl.inert = false; });
 let phone = '';
 function stampDialog() {
@@ -358,7 +387,7 @@ function stampDialog() {
 /* ---------- 음성 (모의 입력) ---------- */
 const V = (o) => { S.voice = { status: 'listening', said: '', reply: '', next: '', pending: null, ...S.voice, ...o }; renderVoice(); };
 const NEXT = '원하는 메뉴를 말하거나 눌러 주세요.';
-function endVoice() { live?.stop(); S.voice = null; renderVoice(); }
+function endVoice(reason = 'user') { if (S.voice) { trackEvent('voice_order_ended', { exit_reason: reason }, { inputMethod: 'voice' }); if (reason === 'user') trackEvent('input_method_switched', { from_input_method: 'voice', to_input_method: 'touch', switch_reason: 'user_selected_touch' }, { inputMethod: 'touch' }); } live?.stop(); S.voice = null; renderVoice(); }
 function renderVoice() {
   const v = S.voice, b = $('#vbtn');
   if (b) { b.className = `btn ${v ? 'btn-secondary' : 'btn-voice'}`; b.innerHTML = `${icon('mic')}${v ? '음성 종료' : '음성 주문'}`; }
@@ -412,30 +441,40 @@ function resolve(k) {
   }
 }
 const added = () => V({ status: 'success', pending: null, reply: '장바구니에 담았어요.', next: '더 담거나 “이제 됐어”라고 말해 주세요.' });
-function selCat(c) { S.cat = c; S.sub = 0; if (S.screen === 'menu') syncMenu(); else show('menu'); }
+function selCat(c, inputMethod = 'touch') {
+  const previous = S.cat;
+  startOrderSession({ inputMethod }); S.cat = c; S.sub = 0;
+  if (S.screen === 'menu') syncMenu(); else show('menu', inputMethod);
+  trackEvent('category_selected', { category_id: String(c), category_name: CATS[c], previous_category: String(previous) }, { inputMethod });
+}
 
 /* ---------- 이벤트 ---------- */
 const A = {
-  home: () => (S.items.length ? open('<h2>주문을 끝낼까요?</h2><p>담은 메뉴가 모두 지워져요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button><button class="btn btn-secondary" data-a="reset">주문 종료하기</button></div>') : reset()),
-  reset, close: () => { dlg.close(); if (warning) armIdle(); },
+  home: () => (S.items.length ? open('<h2>주문을 끝낼까요?</h2><p>담은 메뉴가 모두 지워져요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button><button class="btn btn-secondary" data-a="reset">주문 종료하기</button></div>', 'order-cancel') : reset()),
+  reset: () => reset('cancelled'), close: () => {
+    if (dialogKind === 'cart-clear') trackEvent('cart_clear_cancelled', cartMetrics(S.items, total()), { inputMethod: 'touch' });
+    if (dialogKind === 'idle-warning') trackEvent('session_resumed', { remaining_time_seconds: GRACE_S }, { inputMethod: 'touch' });
+    dialogKind = ''; dlg.close(); if (warning) armIdle();
+  },
   extend: () => {
     armIdle();
+    trackEvent('session_extended', { extension_count: incrementExtension(), remaining_time_seconds: GRACE_S }, { inputMethod: 'touch' });
     const p = $('.session p');
     p.textContent = '주문 시간을 연장했어요.';
     later(() => { p.textContent = IDLE_COPY; }, 2000);
   },
-  cat: (v) => { S.cat = +v; S.sub = 0; nav('menu'); },
-  center: (v) => { openOpt(v); },
-  startVoice: () => { S.cat = 1; S.sub = 0; S.voice = null; show('menu'); V({}); live.start(); },
-  voice: () => { if (S.voice) endVoice(); else { V({}); live.start(); } },
+  cat: (v) => selCat(+v, 'touch'),
+  center: (v) => openOpt(v, {}, 'touch'),
+  startVoice: () => { startOrderSession({ inputMethod: 'voice' }); S.cat = 1; S.sub = 0; S.voice = null; show('menu', 'voice'); V({}); trackEvent('voice_order_started', {}, { inputMethod: 'voice' }); live.start(); },
+  voice: () => { if (S.voice) endVoice(); else { startOrderSession({ inputMethod: 'voice' }); V({}); trackEvent('voice_order_started', {}, { inputMethod: 'voice' }); live.start(); } },
   endVoice,
   selCat: (v) => selCat(+v),
-  selSub: (v) => { S.sub = +v; syncMenu(); },
-  open: (v) => openOpt(v),
-  menu: () => { S.opt = null; show('menu'); },
-  temp: (v) => { S.opt.temp = v; syncOpt(); },
-  option: (v, el) => { if (+v) S.opt.opts[el.dataset.g] = +v; else delete S.opt.opts[el.dataset.g]; syncOpt(); },
-  shot: (v) => { const n = (S.opt.opts.shot || 0) === +v ? v - 1 : +v; if (n) S.opt.opts.shot = n; else delete S.opt.opts.shot; syncOpt(); },
+  selSub: (v) => { S.sub = +v; syncMenu(); trackEvent('subcategory_selected', { subcategory_id: String(v), category_id: String(S.cat) }, { inputMethod: 'touch' }); },
+  open: (v) => openOpt(v, {}, 'touch'),
+  menu: () => { if (S.screen === 'opt') trackEvent('product_detail_closed', { product_id: S.opt.pid }, { inputMethod: 'touch' }); else if (S.screen === 'review') trackEvent('continue_shopping_selected', {}, { inputMethod: 'touch' }); S.opt = null; show('menu', 'touch'); },
+  temp: (v) => { S.opt.temp = v; syncOpt(); trackEvent('temperature_selected', { product_id: S.opt.pid, temperature: v }, { inputMethod: 'touch' }); },
+  option: (v, el) => { const previous = S.opt.opts[el.dataset.g]; if (+v) S.opt.opts[el.dataset.g] = +v; else delete S.opt.opts[el.dataset.g]; syncOpt(); trackEvent(previous == null ? 'option_selected' : 'option_changed', { product_id: S.opt.pid, option_type: el.dataset.g, option_value: v, previous_option_value: previous == null ? undefined : String(previous) }, { inputMethod: 'touch' }); },
+  shot: (v) => { const previous = S.opt.opts.shot || 0; const n = previous === +v ? v - 1 : +v; if (n) S.opt.opts.shot = n; else delete S.opt.opts.shot; syncOpt(); trackEvent(previous ? 'option_changed' : 'option_selected', { product_id: S.opt.pid, option_type: 'shot', option_value: String(n), previous_option_value: String(previous) }, { inputMethod: 'touch' }); },
   more: (_, el) => {
     const opened = $('#more').hidden;
     $('#more').hidden = !opened;
@@ -443,20 +482,20 @@ const A = {
     el.innerHTML = `<span>${opened ? '접기' : '자세히 보기'}</span>${icon(opened ? 'chevron-up' : 'chevron-down')}`;
     icons();
   },
-  qty: (v) => { S.opt.qty = Math.max(1, Math.min(9, S.opt.qty + +v)); syncOpt(); },
+  qty: (v) => { const previous = S.opt.qty; S.opt.qty = Math.max(1, Math.min(9, S.opt.qty + +v)); syncOpt(); trackEvent('quantity_changed', { product_id: S.opt.pid, previous_quantity: previous, quantity: S.opt.qty }, { inputMethod: 'touch' }); },
   add: () => { const talking = !!S.voice; add(S.opt); if (talking) added(); },
-  askClear: () => open('<h2 class="cart-modal">담은 메뉴를 모두 삭제할까요?</h2><p>장바구니에 담긴 메뉴가 모두 삭제돼요.</p><div class="pair"><button class="btn btn-destructive" data-a="clear">전체 삭제</button><button class="btn btn-primary" data-a="close" autofocus>계속 주문하기</button></div>'),
-  clear: () => { S.items = []; S.key = ''; S.attempt = 0; dlg.close(); syncCart(); },
-  review: () => { if (S.items.length) nav('review'); },
-  rowQty: (v, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); i.qty = Math.max(1, Math.min(9, i.qty + +v)); S.key = ''; S.attempt = 0; syncReview(true); },
-  del: (_, el) => { S.items = S.items.filter((x) => x.id !== +el.dataset.id); S.key = ''; S.attempt = 0; syncReview(true); },
-  type: (v) => { S.type = v; nav('pay'); },
-  stampOpen: () => { phone = ''; stampDialog(); },
+  askClear: () => { trackEvent('cart_clear_requested', cartMetrics(S.items, total()), { inputMethod: 'touch' }); open('<h2 class="cart-modal">담은 메뉴를 모두 삭제할까요?</h2><p>장바구니에 담긴 메뉴가 모두 삭제돼요.</p><div class="pair"><button class="btn btn-destructive" data-a="clear">전체 삭제</button><button class="btn btn-primary" data-a="close" autofocus>계속 주문하기</button></div>', 'cart-clear'); },
+  clear: () => { const before = cartMetrics(S.items, total()); S.items = []; S.key = ''; S.attempt = 0; dialogKind = ''; dlg.close(); syncCart(); trackEvent('cart_cleared', before, { inputMethod: 'touch' }); },
+  review: () => { if (S.items.length) nav('review', 'touch'); },
+  rowQty: (v, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); const previous = i.qty; i.qty = Math.max(1, Math.min(9, i.qty + +v)); S.key = ''; S.attempt = 0; syncReview(true); trackEvent('cart_quantity_changed', { ...cartMetrics(S.items, total()), product_id: i.pid, previous_quantity: previous, quantity: i.qty }, { inputMethod: 'touch' }); },
+  del: (_, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); S.items = S.items.filter((x) => x.id !== +el.dataset.id); S.key = ''; S.attempt = 0; syncReview(true); trackEvent('cart_item_removed', { ...cartMetrics(S.items, total()), product_id: i.pid, previous_quantity: i.qty, quantity: 0 }, { inputMethod: 'touch' }); },
+  type: (v) => { S.type = v; setOrderType(v); trackEvent('order_type_selected', { order_type: v }, { inputMethod: 'touch' }); trackEvent('order_reviewed', { ...cartMetrics(S.items, total()), order_type: v }, { inputMethod: 'touch' }); nav('pay', 'touch'); },
+  stampOpen: () => { phone = ''; trackEvent('benefit_selected', { benefit_type: 'stamp' }, { inputMethod: 'touch' }); stampDialog(); },
   key: (k) => { phone = k === '전체 지우기' ? '' : k === '한 글자 지우기' ? phone.slice(0, -1) : (phone + k).slice(0, 11); stampDialog(); },
-  stamp: () => { S.stamp = true; dlg.close(); show('pay'); },
+  stamp: () => { S.stamp = true; dlg.close(); trackEvent('stamp_selected', { benefit_type: 'stamp' }, { inputMethod: 'touch' }); trackEvent('benefit_applied', { benefit_type: 'stamp', discount_amount: 0 }, { inputMethod: 'touch' }); show('pay', 'touch'); },
   pay: (v) => { dlg.close(); pay(v); },
   receipt: (v) => { $('#rmsg').textContent = v; },
-  say, retry: () => live.start(),
+  say, retry: () => { trackEvent('voice_retry_requested', { error_type: 'recognition_or_connection' }, { inputMethod: 'voice' }); live.start(); },
   confirmPending: () => { add({ ...S.voice.pending }); added(); },
   editPending: () => { const p = S.voice.pending; openOpt(p.pid, { temp: p.temp, qty: p.qty }); V({ status: 'responding', pending: null, reply: '옵션 화면에서 직접 고쳐 주세요.', next: '말로도, 눌러서도 바꿀 수 있어요.' }); },
   askTemp: (v) => V({ status: 'confirming', pending: { ...S.voice.pending, temp: v }, reply: '선택한 메뉴를 확인해 주세요.', next: '맞으면 담기를 눌러 주세요.' }),
@@ -477,9 +516,10 @@ function armIdle() {
     warning = true;
     let left = GRACE_S;
     endVoice();
-    const warn = () => open(`<h2 class="cart-modal">아직 주문 중이신가요?</h2><p>계속 주문하기를 누르면 선택한 메뉴가 그대로 유지돼요.</p><p class="cap">${left}초 후 주문 내역이 초기화됩니다.</p><div class="pair"><button class="btn btn-secondary" data-a="reset">주문 종료하기</button><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`);
+    trackEvent('session_warning_viewed', { extension_count: getOrderSession()?.extension_count || 0, remaining_time_seconds: left }, { inputMethod: 'system' });
+    const warn = () => open(`<h2 class="cart-modal">아직 주문 중이신가요?</h2><p>계속 주문하기를 누르면 선택한 메뉴가 그대로 유지돼요.</p><p class="cap">${left}초 후 주문 내역이 초기화됩니다.</p><div class="pair"><button class="btn btn-secondary" data-a="reset">주문 종료하기</button><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'idle-warning');
     warn();
-    idle = setInterval(() => { left -= 1; if (left <= 0) reset(); else warn(); }, 1000);
+    idle = setInterval(() => { left -= 1; if (left <= 0) reset('timed_out'); else warn(); }, 1000);
   }, IDLE_MS);
 }
 // 안내가 떠 있을 때는 버튼을 눌러야만 풀린다
@@ -493,11 +533,17 @@ const live = createLive({
   count, total, unit,
   optLabels: (i) => chosen(i.pid, i.opts).map(({ group, choice }) => (group.id === 'ice' ? `얼음 ${choice.label}` : choice.label)),
   add, openOpt, selCat, nav, askClear: () => A.askClear(), endVoice, V,
+  track: (name, properties = {}, options = {}) => trackEvent(name, properties, { inputMethod: 'voice', ...options }),
   afterCartChange: () => { S.key = ''; S.attempt = 0; if (S.screen === 'menu') syncCart(); },
 });
 const fit = () => { stage.style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1080, innerHeight / 1920)})`; };
 addEventListener('resize', fit);
 fit();
+const previousSession = getOrderSession();
+if (previousSession) {
+  if (!['completed', 'cancelled', 'timed_out', 'payment_status_unknown'].includes(previousSession.order_status)) endOrderSession('cancelled', { exit_reason: 'page_reload' });
+  resetOrderSession();
+}
 S = fresh();
 show('start');
 armIdle();

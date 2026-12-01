@@ -21,7 +21,7 @@
 - 저장소를 받은 뒤 의존성을 설치합니다. 음성 주문에 쓰는 `ws`, `@google/genai` 두 가지가 설치됩니다.
 
 ```bash
-git clone https://github.com/forethinkfi/HK06_UXPRESSO.git
+git clone https://github.com/tmddn718-dev/HK06_UXPRESSO.git
 ```
 
 ```bash
@@ -117,6 +117,10 @@ node --env-file=.env server.js
 | `GEMINI_LIVE_VOICE` | 선택 | 목소리 (기본 `Kore`) |
 | `LIVE_ENABLED` | 선택 | `false`면 음성 주문을 끕니다 (터치 주문만) |
 | `LIVE_ALLOWED_ORIGINS` · `LIVE_MAX_SESSIONS` · `LIVE_MAX_PER_IP` · `LIVE_SESSIONS_PER_HOUR` · `LIVE_MAX_SECONDS` · `LIVE_IDLE_SECONDS` | 선택 | 접속 보호 한도 (기본값은 [`.env.example`](.env.example) 주석 참고) |
+| `GTM_ID` | Analytics 사용 시 | 실제 Google Tag Manager 컨테이너 ID (`GTM-...`) |
+| `ANALYTICS_ENABLED` | 선택 | `true`일 때만 GTM과 dataLayer 추적 활성화 (기본 `false`) |
+| `ANALYTICS_ENV` · `KIOSK_UI_VERSION` | 선택 | `development/prototype/production`, `as_is/to_be` 구분 |
+| `ANALYTICS_IS_TEST_ORDER` · `ANALYTICS_DEBUG` | 선택 | 모의 주문 구분, 개발 콘솔 이벤트 로그 |
 
 ## 음성 주문 (Gemini Live)
 
@@ -218,6 +222,8 @@ API 호출이 실패하면 `data/menus.json` 기본 데이터로 자동 전환�
 
 [`docs/index.md`](docs/index.md)에서 요구사항 요약, 디자인 시스템, API 문서를 볼 수 있고, Claude Code 작업 가이드는 [`CLAUDE.md`](CLAUDE.md)에 있습니다. 팀원이 자료를 올리는 위치와 브랜치 규칙은 [`CONTRIBUTING.md`](CONTRIBUTING.md)를 보세요. 디자인 시안은 [Figma 파일](https://www.figma.com/design/RPhFB3P8rftlJ1k0E9QmA7/UXPRESSO--%EC%9C%A0%EC%97%91%EC%8A%A4%ED%94%84%EB%A0%88%EC%86%8C-%ED%8C%80---%EC%B9%B4%ED%8E%98-%ED%82%A4%EC%98%A4%EC%8A%A4%ED%81%AC-%EA%B0%9C%EC%84%A0?node-id=0-1)에서 볼 수 있습니다.
 
+GTM·GA4 연결과 이벤트 정의는 [`docs/analytics/ANALYTICS_README.md`](docs/analytics/ANALYTICS_README.md)에서 시작하세요. 실제 ID가 없으면 Analytics는 비활성 상태로 안전하게 동작합니다.
+
 디자인 시스템(2차, 모바일 앱 레퍼런스 기반)은 [`docs/design-system/`](docs/design-system/README.md)에 있습니다. 토큰: [`tokens.json`](docs/design-system/tokens.json), [`tokens.css`](docs/design-system/tokens.css).
 
 ## 구조
@@ -255,4 +261,6 @@ CLAUDE.md            Claude Code 작업 가이드
 - 쿠폰·결제는 모두 모의이며, 쿠폰 번호는 화면의 안내 문구에 있는 테스트 번호만 동작합니다.
 - 사전 주문 수령 플로우는 없습니다. '픽업하기'는 실제 포장 기능으로 가정해 **포장하기**로 표기했습니다.
 
-저장소: https://github.com/forethinkfi/HK06_UXPRESSO
+개인 포크: https://github.com/tmddn718-dev/HK06_UXPRESSO
+
+원본 팀 저장소: https://github.com/forethinkfi/HK06_UXPRESSO

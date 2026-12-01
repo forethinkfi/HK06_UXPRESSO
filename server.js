@@ -11,6 +11,14 @@ import { liveEnabled, originAllowed, clientIp, acquire, limits as liveLimits, ac
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PORT = process.env.PORT || 3000;
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
+const analyticsConfig = () => ({
+  enabled: process.env.ANALYTICS_ENABLED === 'true',
+  gtmId: process.env.GTM_ID || '',
+  environment: ['development', 'prototype', 'production'].includes(process.env.ANALYTICS_ENV) ? process.env.ANALYTICS_ENV : 'development',
+  uiVersion: ['as_is', 'to_be'].includes(process.env.KIOSK_UI_VERSION) ? process.env.KIOSK_UI_VERSION : 'to_be',
+  isTestOrder: process.env.ANALYTICS_IS_TEST_ORDER !== 'false',
+  debug: process.env.ANALYTICS_DEBUG === 'true',
+});
 const PENDING_MS = 3000; // mock "approval pending" duration
 const load = async (f) => JSON.parse(await readFile(join(ROOT, 'data', f), 'utf8'));
 const send = (res, code, body) => {
@@ -119,6 +127,10 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (url.pathname === '/analytics-config.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(`globalThis.__UXPRESSO_ANALYTICS__=${JSON.stringify(analyticsConfig())};`);
+    }
     // 첫 주소는 v6 화면. 이전 화면은 /index.html 에 그대로 있고, 쿼리가 붙은 /?... 는 이전처럼 동작한다.
     if (url.pathname === '/' && !url.search) { res.writeHead(302, { location: '/v6/index.html' }); return res.end(); }
     const f = normalize(url.pathname === '/' ? '/index.html' : url.pathname).replace(/^(\.\.[/\\])+/, '');

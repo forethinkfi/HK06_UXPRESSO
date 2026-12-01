@@ -69,7 +69,7 @@ export function createLive(app) {
           && (!max || basePrice(p) <= max));
       }
       const cat = catWanted != null ? catWanted : matches && matches.length ? matches[0].categories[0] : s.cat;
-      app.selCat(cat);
+      app.selCat(cat, 'voice');
       const out = { shownCategory: CATS[cat], screenCount: gridList().length };
       if (matches) Object.assign(out, { matchCount: matches.length, matches: matches.slice(0, 10).map((p) => ({ id: p.id, name: p.name, price: basePrice(p), temperatures: p.temps })), note: 'The screen shows the whole category grid. Matches are listed here only: name them aloud, then offer open_menu_detail or add_to_cart.' });
       if ((a.tags && a.tags.length) || (a.sub && a.sub !== 'all')) out.unsupportedFilters = 'taste tags and HOT/ICE sub-filters are not shown on this screen';
@@ -79,7 +79,7 @@ export function createLive(app) {
       const p = P[a.menuId];
       if (!p) return err('menu_not_found');
       const temp = a.temp && p.temps.includes(a.temp) ? a.temp : p.temps.length === 1 ? p.temps[0] : null;
-      app.openOpt(p.id, { temp, qty: Math.max(1, Math.min(9, Number(a.qty) || 1)) });
+      app.openOpt(p.id, { temp, qty: Math.max(1, Math.min(9, Number(a.qty) || 1)) }, 'voice');
       return ok({ menuId: p.id });
     }
     if (name === 'add_to_cart') {
@@ -94,7 +94,7 @@ export function createLive(app) {
       if (!opts) return err('invalid_option');
       const same = s.items.find((i) => i.pid === p.id && i.temp === temp && sameOpts(i.opts, opts));
       if ((same ? same.qty : 0) + qty > 9) return err('quantity_limit', { max: 9, inCart: same ? same.qty : 0 });
-      app.add({ pid: p.id, temp, qty, opts });
+      app.add({ pid: p.id, temp, qty, opts }, 'voice');
       s.key = ''; s.attempt = 0;
       const line = s.items.find((i) => i.pid === p.id && i.temp === temp && sameOpts(i.opts, opts));
       return ok({ added: { menuId: p.id, name: p.name, temp, options: app.optLabels(line), qty, unitPrice: line.unit, lineTotal: line.unit * qty }, priceConfirmed: true });
@@ -123,13 +123,14 @@ export function createLive(app) {
     }
     if (name === 'finish_ordering_to_confirm') {
       if (!s.items.length) return err('cart_empty');
-      setTimeout(() => { if (S().items.length && ['menu', 'opt'].includes(S().screen)) app.nav('review'); }, 900); // lets the spoken reply finish first
+      setTimeout(() => { if (S().items.length && ['menu', 'opt'].includes(S().screen)) { app.endVoice('review'); app.nav('review', 'voice'); } }, 900); // lets the spoken reply finish first
       return ok({ goingTo: 'order check screen' });
     }
     return err('unknown_action');
   }
 
   const failVoice = (code) => {
+    app.track('voice_recognition_failed', { recognition_status: 'failed', error_type: String(code || 'unknown').toLowerCase() });
     live().stop();
     const [reply, next] = errCopy(code);
     app.V({ status: 'error', live: 'off', said: '', reply, next, pending: null, noRetry: NO_RETRY.includes(code) });
@@ -140,13 +141,21 @@ export function createLive(app) {
     context: (init) => ({ init: !!init, lang: 'ko', screen: S().screen, mode: null, cartCount: app.count(), hasUnpriced: false }), // init=true only once, when the engine reports 'ready' → the AI greets first
     onReady: () => app.V(S().voice?.mic === 'denied' ? { live: 'ready', status: 'listening', said: '', ...NO_MIC } : { live: 'ready', status: 'listening', said: '', reply: '', next: '' }),
     onMic: (st) => { app.V(st === 'denied' ? { mic: 'denied', ...(S().voice?.live === 'ready' ? { status: 'listening', ...NO_MIC } : {}) } : { mic: 'ready' }); },
-    onInput: (text, newTurn) => app.V({ status: 'processing', said: newTurn ? text : (S().voice?.said || '') + text, reply: '', next: '', pending: null }),
+    onInput: (text, newTurn) => {
+      if (newTurn) { app.track('voice_input_submitted', { intent_type: 'pending' }); app.track('voice_recognition_succeeded', { recognition_status: 'succeeded' }); }
+      app.V({ status: 'processing', said: newTurn ? text : (S().voice?.said || '') + text, reply: '', next: '', pending: null });
+    },
     onOutput: (text, newTurn) => app.V({ status: 'speaking', reply: newTurn ? text : (S().voice?.reply || '') + text, next: nextHint() || '' }),
     onSpeaking: () => { if (S().voice && S().voice.status !== 'speaking') app.V({ status: 'speaking' }); },
     onSpeakEnd: () => { if (S().voice?.status === 'speaking') app.V({ status: 'listening', next: nextHint() || '더 말하거나 화면에서 눌러 주세요.' }); },
     onInterrupted: () => { if (S().voice) app.V({ status: 'listening' }); },
     onTurnComplete: (silent) => { if (S().voice && silent && S().voice.status !== 'error') app.V({ status: 'listening', next: nextHint() || '더 말하거나 화면에서 눌러 주세요.' }); },
-    onAction: ({ id, name, args }) => { let r; try { r = apply(name, args); } catch (e) { console.error('[live] action', name, e); r = err('kiosk_error'); } live().reply(id, r); },
+    onAction: ({ id, name, args }) => {
+      let r; try { r = apply(name, args); } catch (e) { console.error('[live] action', name, e); r = err('kiosk_error'); }
+      app.track(r.ok ? 'voice_intent_matched' : 'voice_intent_unmatched', { intent_type: name, product_id: args?.menuId, error_type: r.error });
+      if (r.ok && ['show_menu_list', 'open_menu_detail', 'finish_ordering_to_confirm'].includes(name)) app.track('voice_ui_navigated', { target_screen: S().screen, product_id: args?.menuId });
+      live().reply(id, r);
+    },
     onError: failVoice,
     onClosed: (reason) => {
       const v = S().voice;
