@@ -195,16 +195,16 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 .picks button[aria-checked=true] small{font-weight:700}
 .picks button:active{background:var(--pressed)}
 .sheet .stepper{gap:16px}
-.cta-bar{flex:none;border-top:1px solid var(--gray-10);padding:24px 40px;display:flex;flex-direction:column}
-.order-row{height:96px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.cta-bar{flex:none;border-top:1px solid var(--gray-10);padding:32px 40px 40px;display:flex;flex-direction:column}
+.order-row{height:104px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .order-row .amount{display:block;margin:0;font-size:26px;line-height:36px;font-weight:500}
 .order-row .amount span{display:block}
-.order-row .amount strong{display:block;margin-top:4px;font-size:48px;line-height:56px;font-weight:700;white-space:nowrap}
+.order-row .amount strong{display:block;margin-top:12px;font-size:48px;line-height:56px;font-weight:700;white-space:nowrap}
 .cta-bar .stepper{gap:16px}
 .cta-bar .stepper output{width:96px;white-space:nowrap}
 .cta-bar .cta{width:100%}
 /* 안내 자리를 늘 잡아 두어 담기 버튼이 움직이지 않는다 */
-.cta-bar .hint{display:block;height:40px;margin:0;line-height:40px}
+.cta-bar .hint{display:block;height:40px;margin:24px 0 16px;line-height:40px}
 .hint{font-size:28px;line-height:40px;text-align:center;color:var(--error);font-weight:600}
 .hint:empty{display:none}
 .stepper{display:flex;align-items:center;gap:8px}
