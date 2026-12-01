@@ -77,7 +77,7 @@ const chosen = (id, opts) => P[id].options.filter((g) => opts[g.id]).map((g) => 
 const unit = (id, temp, opts = {}) => P[id].sample_price[temp || (P[id].temps.length ? dtemp(P[id]) : 'one')] + chosen(id, opts).reduce((a, o) => a + o.choice.price, 0);
 const dtemp = (p) => (p.temps.includes('HOT') ? 'HOT' : p.temps[0] || null);
 
-const stage = $('#stage'), screen = $('#screen'), voiceEl = $('#voice'), fx = $('#fx'), dlg = $('#dlg');
+const stage = $('#stage'), screen = $('#screen'), voiceEl = $('#voice'), fx = $('#fx'), dlg = $('#dlg'), sess = $('#sess');
 let S, timers = [], rotate, idle, orderNo = 126;
 const calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // paused: 프로모션 정지, orbitOff: 회전 정지(접근성 설정), touched: 이번 홈 방문에서 조작해 회전을 멈춤
@@ -435,7 +435,7 @@ function closeInfo() {
   screen.inert = voiceEl.inert = false; // close 이벤트보다 먼저 풀어야 버튼에 초점이 돌아간다
   $('.hero [data-a=more]')?.focus({ preventScroll: true, focusVisible: false });
 }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && dlg.open && dlg.classList.contains('info-sheet')) closeInfo(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !warning && dlg.open && dlg.classList.contains('info-sheet')) closeInfo(); });
 
 function syncReview(redraw) {
   if (redraw) $('.rows').innerHTML = rows(false);
@@ -511,7 +511,7 @@ function nav(name, inputMethod = 'system') {
 function reset(reason = 'cancelled') {
   const session = getOrderSession();
   if (session && !['completed', 'cancelled', 'timed_out', 'payment_status_unknown'].includes(session.order_status)) endOrderSession(reason);
-  resetOrderSession(); dlg.close(); S = fresh(); home = freshHome(); stage.classList.remove('calm'); armIdle(); nav('start', 'system');
+  resetOrderSession(); dlg.close(); sess.close(); dlg.inert = screen.inert = voiceEl.inert = false; phone = ''; S = fresh(); home = freshHome(); stage.classList.remove('calm'); armIdle(); nav('start', 'system');
 }
 
 /* ---------- 주문 ---------- */
@@ -582,7 +582,7 @@ async function pay(id) {
 }
 function failDialog(reason, solution) {
   show('pay');
-  open(`<h2>${icon('circle-alert')} 결제가 완료되지 않았어요.</h2><p>${reason}</p><p>${solution}</p><div class="pair"><button class="btn btn-secondary" data-a="close">다른 결제 수단</button><button class="btn btn-primary" data-a="pay" data-v="${S.method.id}">다시 결제하기</button></div>`);
+  open(`<h2>${icon('credit-card')} 결제가 완료되지 않았어요.</h2><p>${reason}</p><p>${solution}</p><div class="pair"><button class="btn btn-secondary" data-a="close">다른 결제 수단</button><button class="btn btn-primary" data-a="pay" data-v="${S.method.id}">다시 결제하기</button></div>`);
 }
 
 /* ---------- 대화상자 ---------- */
@@ -718,9 +718,9 @@ const A = {
   home: () => (S.items.length ? open('<h2>주문을 끝낼까요?</h2><p>담은 메뉴가 모두 지워져요.</p><div class="pair"><button class="btn btn-secondary" data-a="reset">주문 종료하기</button><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>', 'order-cancel') : reset()),
   reset: () => reset('cancelled'), close: () => {
     if (dialogKind === 'cart-clear') trackEvent('cart_clear_cancelled', cartMetrics(S.items, total()), { inputMethod: 'touch' });
-    if (dialogKind === 'idle-warning') trackEvent('session_resumed', { remaining_time_seconds: GRACE_S }, { inputMethod: 'touch' });
-    dialogKind = ''; dlg.close(); if (warning) armIdle();
+    dialogKind = ''; dlg.close();
   },
+  resume: () => resume(),
   extend: () => {
     armIdle();
     trackEvent('session_extended', { extension_count: incrementExtension(), remaining_time_seconds: GRACE_S }, { inputMethod: 'touch' });
@@ -756,7 +756,7 @@ const A = {
     if (S.opt.editId) return saveEdit();
     const talking = !!S.voice; add(S.opt); if (talking) added();
   },
-  askClear: () => { trackEvent('cart_clear_requested', cartMetrics(S.items, total()), { inputMethod: 'touch' }); open('<h2 class="cart-modal">장바구니를 비울까요?</h2><p>담아 둔 메뉴가 모두 삭제돼요.</p><div class="pair"><button class="btn btn-secondary" data-a="close" autofocus>계속 주문하기</button><button class="btn btn-destructive" data-a="clear">전체 삭제</button></div>', 'cart-clear'); },
+  askClear: () => { trackEvent('cart_clear_requested', cartMetrics(S.items, total()), { inputMethod: 'touch' }); open(`<h2>${icon('trash-2')}장바구니를 비울까요?</h2><p>담아 둔 메뉴가 모두 삭제돼요.</p><div class="pair"><button class="btn btn-secondary" data-a="clear">전체 삭제</button><button class="btn btn-primary" data-a="close" autofocus>계속 주문하기</button></div>`, 'cart-clear'); },
   clear: () => { const before = cartMetrics(S.items, total()); S.items = []; S.key = ''; S.attempt = 0; dialogKind = ''; dlg.close(); syncCart(); trackEvent('cart_cleared', before, { inputMethod: 'touch' }); },
   review: () => { if (S.items.length) nav('review', 'touch'); },
   rowQty: (v, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); const previous = i.qty; i.qty = Math.max(1, Math.min(9, i.qty + +v)); S.key = ''; S.attempt = 0; syncReview(true); trackEvent('cart_quantity_changed', { ...cartMetrics(S.items, total()), product_id: i.pid, previous_quantity: previous, quantity: i.qty }, { inputMethod: 'touch' }); },
@@ -788,7 +788,8 @@ const A = {
 stage.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]');
   if (!el || el.disabled || $('.wipe', fx)) return;
-  if (dlg.open && !dlg.contains(el)) return;
+  const top = sess.open ? sess : dlg.open ? dlg : null;
+  if (top && !top.contains(el)) return;
   // 끌거나 밀다가 뗀 것은 선택이 아니다 (키보드·보조기기 누름은 detail 0)
   if (e.detail && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 24) return;
   if (['qty', 'rowQty'].includes(el.dataset.a)) { if (e.timeStamp - lastStep < 250) return; lastStep = e.timeStamp; }
@@ -796,20 +797,49 @@ stage.addEventListener('click', (e) => {
 });
 
 /* ---------- 미사용 120초 → 60초 안내 (결제 중·결과 불명일 때는 초기화하지 않는다) ---------- */
-let warning = false;
+let warning = false, left = 0, returnFocus = null;
 function armIdle() {
   clearTimeout(idle); clearInterval(idle); warning = false;
   idle = setTimeout(() => {
     if (['start', 'proc', 'done'].includes(S.screen) || S.unknown) return armIdle();
-    warning = true;
-    let left = GRACE_S;
-    endVoice();
-    trackEvent('session_warning_viewed', { extension_count: getOrderSession()?.extension_count || 0, remaining_time_seconds: left }, { inputMethod: 'system' });
-    const warn = () => open(`<h2 class="cart-modal">아직 주문 중이신가요?</h2><p>계속 주문하기를 누르면 선택한 메뉴가 그대로 유지돼요.</p><p class="cap">${left}초 후 주문 내역이 초기화됩니다.</p><div class="pair"><button class="btn btn-secondary" data-a="reset">주문 종료하기</button><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'idle-warning');
-    warn();
-    idle = setInterval(() => { left -= 1; if (left <= 0) reset('timed_out'); else warn(); }, 1000);
+    showWarning();
   }, IDLE_MS);
 }
+function showWarning() {
+  warning = true; left = GRACE_S;
+  endVoice();
+  trackEvent('session_warning_viewed', { extension_count: getOrderSession()?.extension_count || 0, remaining_time_seconds: left }, { inputMethod: 'system' });
+  returnFocus = document.activeElement;
+  sess.innerHTML = `<span class="sess-icon" aria-hidden="true">${icon('clock')}</span>
+    <h2 id="sess-title">아직 주문 중이신가요?</h2>
+    <p id="sess-desc">계속 주문하기를 누르면<br>선택한 메뉴와 옵션이 그대로 유지돼요.</p>
+    <div class="sess-time" id="sess-time"><p class="label">주문 종료까지 남은 시간</p><p class="count"><b>${left}</b><span>초</span></p><p>시간이 지나면 주문 내역이 초기화돼요.</p></div>
+    <p class="sr-only" role="status"></p>
+    <div class="pair"><button class="btn btn-secondary" data-a="reset">주문 종료하기</button><button class="btn btn-primary" data-a="resume">계속 주문하기</button></div>`;
+  sess.show(); dlg.inert = screen.inert = voiceEl.inert = true; icons();
+  $('[data-a=resume]', sess).focus({ preventScroll: true });
+  idle = setInterval(() => {
+    left -= 1;
+    if (left <= 0) return reset('timed_out');
+    $('.count b', sess).textContent = left; // 숫자만 바꿔 초점과 배치를 지킨다
+    // 화면 낭독기에는 매초가 아니라 두 번만 알린다
+    if (left === 30 || left === 10) $('[role=status]', sess).textContent = `주문 종료까지 ${left}초 남았어요.`;
+  }, 1000);
+}
+// 계속 주문하기: 화면을 다시 그리지 않아 선택·수량·스크롤이 그대로다. 음성은 다시 켜지 않는다
+function resume() {
+  if (!warning) return;
+  trackEvent('session_resumed', { remaining_time_seconds: left }, { inputMethod: 'touch' });
+  sess.close(); dlg.inert = false; screen.inert = voiceEl.inert = dlg.open;
+  armIdle();
+  if (returnFocus?.isConnected && returnFocus !== document.body) returnFocus.focus({ preventScroll: true, focusVisible: false });
+}
+sess.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  e.preventDefault();
+  const [a, b] = $$('button', sess);
+  (document.activeElement === a ? b : a).focus();
+});
 // 홈에서 누르고 있는 동안에는 전환하지 않고, 누른 순간의 상품을 기억한다
 let down = null, lastStep = 0;
 stage.addEventListener('pointerdown', (e) => {
