@@ -52,19 +52,45 @@ function applyCoupon(code, items, menus, data) {
   return { status: 'ok', ...base, discount, subtotal };
 }
 
-// ---- mock payment (idempotent by key; only pending/approved are stored) ----
+// ---- mock payment (idempotent by key; pending/approved/unknown are stored) ----
+// scenario is a developer test switch (?scenario= on the kiosk page): pay-fail, pay-unknown[-approve|-fail], order-fail[-always]
 const tx = new Map(); // key -> { txId, status, at }
 const txView = (t) => ({ status: t.status === 'pending' && Date.now() - t.at >= PENDING_MS ? (t.status = 'approved') : t.status, txId: t.txId });
 async function pay(req, res) {
-  const { method, amount, key, attempt = 1 } = await readBody(req);
+  const { method, amount, key, attempt = 1, scenario = '' } = await readBody(req);
   if (key && tx.has(key)) return send(res, 200, txView(tx.get(key))); // duplicate guard
   const m = (await load('payments.json')).methods.find((x) => x.id === method);
   if (!m || !m.supported) return send(res, 200, { status: 'failed', reason: '지원하지 않는 결제 수단이에요.', solution: '다른 결제 수단을 골라 주세요. 담은 메뉴는 그대로예요.' });
   if (!(amount > 0)) return send(res, 200, { status: 'failed', reason: '결제 금액을 확인하지 못했어요.', solution: '주문 내역을 확인한 뒤 다시 시도해 주세요.' });
   if (m.mock === 'fail-once' && attempt <= 1) return send(res, 200, { status: 'failed', reason: `${m.name} 승인이 거절됐어요. 잔액이나 한도가 부족할 수 있어요.`, solution: '다른 결제 수단을 고르거나 같은 수단으로 다시 시도해 주세요. 담은 메뉴는 그대로예요.' });
-  const t = { txId: randomUUID().slice(0, 8), status: m.mock === 'pending' ? 'pending' : 'approved', at: Date.now() };
+  if (scenario === 'pay-fail' && attempt <= 1) return send(res, 200, { status: 'failed', reason: `${m.name} 승인이 거절됐어요.`, solution: '다시 결제하거나 다른 결제 수단을 골라 주세요.' });
+  const t = { txId: randomUUID().slice(0, 8), status: scenario.startsWith('pay-unknown') ? 'unknown' : m.mock === 'pending' ? 'pending' : 'approved', at: Date.now(), scenario };
   if (key) tx.set(key, t);
   send(res, 200, txView(t));
+}
+
+// 결과 확인: 새 결제를 만들지 않고 같은 key의 상태만 본다
+async function payStatus(req, res) {
+  const { key } = await readBody(req);
+  const t = key && tx.get(key);
+  if (!t) return send(res, 200, { status: 'unknown' });
+  if (t.status === 'unknown' && t.scenario === 'pay-unknown-approve') t.status = 'approved';
+  if (t.status === 'unknown' && t.scenario === 'pay-unknown-fail') { tx.delete(key); return send(res, 200, { status: 'failed', reason: '결제가 승인되지 않은 것을 확인했어요.', solution: '다시 결제하거나 다른 결제 수단을 골라 주세요.' }); }
+  send(res, 200, txView(t));
+}
+
+// ---- mock order submission: only for an approved payment, one order number per key ----
+const orders = new Map(); // key -> { orderNo, tried }
+let lastOrderNo = 126;
+async function submitOrder(req, res) {
+  const { key, scenario = '' } = await readBody(req);
+  const t = key && tx.get(key);
+  if (!t || txView(t).status !== 'approved') return send(res, 200, { status: 'rejected' });
+  const o = orders.get(key) || {};
+  orders.set(key, o);
+  if (!o.orderNo && (scenario === 'order-fail-always' || (scenario === 'order-fail' && !o.tried))) { o.tried = true; return send(res, 200, { status: 'failed' }); }
+  o.orderNo ||= `A-${(lastOrderNo += 1)}`;
+  send(res, 200, { status: 'submitted', orderNo: o.orderNo });
 }
 
 let modelCheck = null; // cached 60 s: does the configured live model exist for this key and support bidiGenerateContent?
@@ -97,6 +123,8 @@ async function api(req, res, url) {
   }
   if (req.method === 'POST') {
     if (p === '/api/pay') return pay(req, res);
+    if (p === '/api/pay/status') return payStatus(req, res);
+    if (p === '/api/orders') return submitOrder(req, res);
     if (p === '/api/coupons/apply') {
       const { code = '', items } = await readBody(req);
       const [menus, data] = [(await load('menus.json')).menus, await load('coupons.json')];
