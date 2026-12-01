@@ -53,14 +53,16 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 .headline h1 span{display:inline-block;background:var(--black);color:var(--yellow);padding:0 20px;border-radius:var(--r-sm)}
 .headline p{font-size:28px;line-height:40px;font-weight:500;margin-top:8px}
 .ring-area{position:relative;width:900px;height:900px;flex:none;margin:-8px auto 0}
-.ring-area::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--yellow-soft)}
+.ring-area::before{content:'';position:absolute;inset:50px;border-radius:50%;background:var(--yellow-soft)}
 /* 위치만 시계 방향으로 돌고, 원 안의 글자·그림은 같은 속도로 거꾸로 돌려 바로 세운다 */
 .orbit{position:absolute;inset:0;pointer-events:none;animation:spin var(--orbit) linear infinite}
 .node{pointer-events:auto;animation:spin var(--orbit) linear infinite reverse}
 .ring-area.stopped .orbit{animation-play-state:paused}
 .ring-area.stopped .node{animation-play-state:paused,running}
 .node{position:absolute;width:190px;height:190px;border-radius:50%;background:var(--white);flex-direction:column;gap:0;font-size:30px;line-height:40px;font-weight:700}
-.node img{width:120px;height:120px}
+.node{overflow:hidden;isolation:isolate}
+.node img{width:112px;height:112px;flex:none}
+.node span{line-height:36px}
 .node:active{background:var(--pressed)}
 .center{position:absolute;left:225px;top:225px;width:450px;height:450px;border-radius:50%;background:var(--white);padding:0}
 .center .slide{display:flex;flex-direction:column;align-items:center;gap:0;animation:fadeIn ease both}
@@ -307,7 +309,8 @@ button:not(:disabled):active{scale:.95}
 .node{animation:spin var(--orbit) linear infinite reverse,pop 520ms cubic-bezier(.34,1.6,.64,1) backwards}
 .node:nth-child(2){animation-delay:0s,60ms}.node:nth-child(3){animation-delay:0s,120ms}.node:nth-child(4){animation-delay:0s,180ms}.node:nth-child(5){animation-delay:0s,240ms}.node:nth-child(6){animation-delay:0s,300ms}.node:nth-child(7){animation-delay:0s,360ms}.node:nth-child(8){animation-delay:0s,420ms}
 .node img,.quick img{transition:scale 200ms cubic-bezier(.34,2,.64,1),rotate 200ms ease}
-.node:active img,.quick button:active img{scale:1.18;rotate:-8deg}
+.node:active img{scale:1.04;rotate:-8deg}
+.quick button:active img{scale:1.18;rotate:-8deg}
 .center .badge{animation:riseSoft 360ms ease backwards}
 .center img{animation:pop 520ms cubic-bezier(.34,1.6,.64,1) backwards,float 3.2s ease-in-out 520ms infinite}
 .center b{animation:riseSoft 360ms 100ms ease backwards}
