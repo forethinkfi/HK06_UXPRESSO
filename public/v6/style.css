@@ -3,7 +3,7 @@
   --yellow:#FFDC00;--pressed:#EBC900;
   --black:#171717;--ink:#0E0F0E;--white:#FFF;
   --gray-5:#F5F5F5;--gray-10:#E5E5E5;--gray-60:#757575;--gray-70:#595959;
-  --border:#767676;--yellow-soft:#FFF7D1;
+  --border:#767676;--border-soft:#949494;--yellow-soft:#FFF7D1;
   --error:#C62828;
   --r-xs:4px;--r-sm:8px;--r-md:12px;--r-lg:16px;--r-modal:24px;
   --ease:cubic-bezier(.2,0,0,1);
@@ -165,29 +165,37 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 .cart .added:empty{display:none}
 
 /* 03 option: 상품 요약 → 옵션 → 아래 고정 담기 버튼 */
-.hero{flex:none;display:flex;align-items:center;gap:40px;padding:32px 40px;background:var(--gray-5)}
+.hero{flex:none;display:flex;align-items:center;gap:32px;padding:24px 40px;background:var(--gray-5)}
 .hero>img{width:240px;height:240px;flex:none}
 .hero>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
 .hero h1{font-size:40px;line-height:52px}
-.hero>div{gap:16px}
+.hero>div{gap:0}
+.base{margin-top:12px}
+.caution:not(:empty){margin-top:8px}
 .caution{font-size:24px;line-height:34px;font-weight:700;color:var(--black)}
 .caution:empty{display:none}
-.info-btn{height:80px;min-width:280px;margin-top:8px;font-size:26px;background:var(--white);box-shadow:inset 0 0 0 1px var(--border)}
-.info-btn svg.lucide{width:28px;height:28px}
+.info-btn{height:80px;margin-top:16px;padding:0 20px;gap:10px;font-size:26px;background:var(--white);box-shadow:inset 0 0 0 1px var(--border-soft)}
+.info-btn svg.lucide{width:26px;height:26px}
+.info-btn svg.lucide:last-child{width:24px;height:24px}
 .base{display:flex;align-items:baseline;gap:16px;font-size:26px;color:var(--gray-70)}
 .base strong{font-size:40px;line-height:52px;color:var(--black)}
-.sheet{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:40px;padding:32px 40px}
+.sheet{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:32px;padding:24px 40px 32px}
+.sheet::-webkit-scrollbar{width:8px}
+.sheet::-webkit-scrollbar-thumb{background:#BDBDBD;border-radius:999px}
+.sheet::-webkit-scrollbar-track{background:transparent}
+.sheet .badge{height:38px;font-weight:600;line-height:30px;font-size:22px}
+.sheet .badge.opt{color:var(--gray-70)}
 .plain-desc{font-size:26px;line-height:38px}
 .sheet>*{flex:none}
 .sheet h2,.where h2{font-size:32px;line-height:44px;font-weight:700}
 .label{display:flex;align-items:center;gap:12px}
 .badge.opt{background:var(--gray-5)}
-.desc{font-size:26px;line-height:36px;margin-top:8px;color:var(--gray-70)}
+.desc{font-size:24px;line-height:34px;margin-top:8px;color:var(--gray-70)}
 .line{display:flex;align-items:center;justify-content:space-between;gap:24px}
 .temp-only{margin-top:16px;font-size:30px;line-height:44px}
 .temp-only b{font-size:36px}
 .picks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;margin-top:16px}
-.picks button{flex-direction:column;gap:4px;min-height:104px;padding:8px 12px;border-radius:var(--r-sm);background:var(--white);box-shadow:inset 0 0 0 1px var(--border);font-size:30px;line-height:40px;font-weight:600}
+.picks button{flex-direction:column;gap:4px;min-height:104px;padding:12px 16px;border-radius:var(--r-sm);background:var(--white);box-shadow:inset 0 0 0 1px var(--border-soft);font-size:30px;line-height:40px;font-weight:600}
 .picks small{font-size:26px;line-height:34px;font-weight:500}
 .picks.temp button{min-height:112px;font-size:28px;line-height:36px;font-weight:500}
 .picks.temp b{font-size:36px;line-height:44px;font-weight:700}
@@ -195,16 +203,18 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 .picks button[aria-checked=true] small{font-weight:700}
 .picks button:active{background:var(--pressed)}
 .sheet .stepper{gap:16px}
-.cta-bar{flex:none;border-top:1px solid var(--gray-10);padding:32px 40px 40px;display:flex;flex-direction:column}
-.order-row{height:104px;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.order-row .amount{display:block;margin:0;font-size:26px;line-height:36px;font-weight:500}
-.order-row .amount span{display:block}
-.order-row .amount strong{display:block;margin-top:12px;font-size:48px;line-height:56px;font-weight:700;white-space:nowrap}
-.cta-bar .stepper{gap:16px}
-.cta-bar .stepper output{width:96px;white-space:nowrap}
+.strip{flex:none;height:52px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--gray-5);font-size:24px;color:var(--gray-70)}
+.strip svg.lucide{width:28px;height:28px}
+.strip.need{color:var(--error);font-weight:600;font-size:28px}
+.cta-bar{flex:none;border-top:1px solid var(--gray-10);padding:24px 40px 32px;display:flex;flex-direction:column;gap:24px;background:var(--white)}
+/* 두 레이블은 같은 높이, 금액은 수량 버튼과 같은 중심선 */
+.order-row{display:flex;align-items:flex-start;justify-content:space-between;gap:32px}
+.price-group,.qty-group{display:flex;flex-direction:column;gap:8px;font-size:26px;line-height:36px;font-weight:500;color:var(--gray-70)}
+.price-group strong{font-size:48px;line-height:88px;font-weight:700;color:var(--black);white-space:nowrap}
+.qty-group{align-items:flex-end;flex:none}
+.cta-bar .stepper{gap:16px;color:var(--black)}
+.cta-bar .stepper output{min-width:96px;line-height:44px;white-space:nowrap}
 .cta-bar .cta{width:100%}
-/* 안내 자리를 늘 잡아 두어 담기 버튼이 움직이지 않는다 */
-.cta-bar .hint{display:block;height:40px;margin:24px 0 16px;line-height:40px}
 .hint{font-size:28px;line-height:40px;text-align:center;color:var(--error);font-weight:600}
 .hint:empty{display:none}
 .stepper{display:flex;align-items:center;gap:8px}

@@ -100,7 +100,7 @@ const helpBtn = () => `<button class="btn btn-text" data-a="help">${icon('circle
 const NAV = { home: ['home', 'house', '처음으로'], menu: ['menu', 'chevron-left', '메뉴로'], edit: ['cancelEdit', 'chevron-left', '주문서로'], review: ['home', 'house', '처음으로'], pay: ['review', 'chevron-left', '주문서로'] };
 const header = (back = 'home') => {
   const [act, ic, label] = NAV[back];
-  return `<header class="hdr"><button class="btn btn-text" data-a="${act}">${icon(ic)}${label}</button>${logo}<div class="hdr-right">${back === 'home' ? '' : helpBtn()}${back === 'home' || back === 'menu' ? voiceBtn() : ''}</div></header>`;
+  return `<header class="hdr"><button class="btn btn-text" data-a="${act}">${icon(ic)}${label}</button>${logo}<div class="hdr-right">${back === 'review' || back === 'pay' ? helpBtn() : ''}${back === 'home' || back === 'menu' ? voiceBtn() : ''}</div></header>`;
 };
 const steps = (cur) => `<ol class="steps">${['메뉴 선택', '주문 확인', '할인·결제', '주문 완료']
   .map((n, i) => `<li class="${i < cur ? 'past' : i === cur ? 'now' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${i < cur ? '✓ ' : ''}${n}</li>`).join('')}</ol>`;
@@ -190,10 +190,13 @@ const VIEWS = {
           <button class="btn info-btn" data-a="more" aria-haspopup="dialog">${icon('info')}<span>상품·영양정보</span>${icon('chevron-right')}</button></div>
       </div>
       <div class="sheet">${temps}${groups}${temps || groups ? '' : `<p class="plain-desc">${p.description}</p>`}</div>
+      <p class="strip" hidden></p>
       <div class="cta-bar">
-        <div class="order-row"><p class="amount"><span></span><strong></strong></p>
-          <div class="stepper"><button class="icon-btn" data-a="qty" data-v="-1" aria-label="수량 줄이기">${icon('minus')}</button><output></output><button class="icon-btn" data-a="qty" data-v="1" aria-label="수량 늘리기">${icon('plus')}</button></div></div>
-        <p class="hint" role="alert"></p>
+        <div class="order-row">
+          <p class="price-group"><span></span><strong></strong></p>
+          <div class="qty-group" role="group" aria-label="수량"><span aria-hidden="true">수량</span>
+            <div class="stepper"><button class="icon-btn" data-a="qty" data-v="-1" aria-label="수량 줄이기">${icon('minus')}</button><output></output><button class="icon-btn" data-a="qty" data-v="1" aria-label="수량 늘리기">${icon('plus')}</button></div></div>
+        </div>
         <button class="btn btn-primary cta" data-a="add" id="addBtn"></button>
       </div></section>`;
   },
@@ -368,14 +371,30 @@ function syncOpt() {
   setBump($('.cta-bar .stepper output'), `${o.qty}${unitWord(p)}`);
   $('[data-a=qty][data-v="-1"]').disabled = o.qty <= 1;
   $('[data-a=qty][data-v="1"]').disabled = o.qty >= 9;
-  $('.cta-bar .amount span').textContent = need ? '예상 주문금액' : '주문금액';
-  setBump($('.cta-bar .amount strong'), priceOf(o.opts, o.qty));
-  $('.cta-bar .hint').textContent = need ? '온도를 선택해 주세요.' : '';
+  $('.price-group span').textContent = need ? '예상 주문금액' : '주문금액';
+  setBump($('.price-group strong'), priceOf(o.opts, o.qty));
   $('#addBtn').disabled = !!need;
   $('#addBtn').textContent = o.editId ? '수정 완료' : '장바구니 담기';
   // 꼭 알아야 하는 안전 정보는 요약에도 보인다
   const high = variantsOf(p, o.temp).filter((v) => caffeineHigh(p.info[v]));
   $('#caution').textContent = high.length ? `${!o.temp && p.temps.length > 1 && high.length === 1 ? `${high[0]} ` : ''}고카페인 함유` : '';
+  syncStrip();
+}
+// 주문 영역 바로 위의 한 줄: 필수 선택 안내가 먼저, 아니면 아래에 옵션이 더 있다는 안내.
+// 옵션 영역의 높이만 바뀌므로 담기 버튼은 움직이지 않는다
+function syncStrip() {
+  const sheet = $('.sheet'), strip = $('.strip'), o = S.opt;
+  if (!sheet || !strip || !o) return;
+  const need = P[o.pid].temps.length && !o.temp;
+  strip.hidden = true;
+  const scrollable = sheet.scrollHeight > sheet.clientHeight + 4;
+  strip.hidden = !need && !scrollable;
+  strip.classList.toggle('need', !!need);
+  strip.setAttribute('role', need ? 'alert' : 'presentation');
+  const text = need ? '온도를 선택해 주세요.' : `${icon('chevron-down')}아래에 옵션이 더 있어요`;
+  if (strip.dataset.text !== text) { strip.dataset.text = text; strip.innerHTML = text; icons(); }
+  // 끝까지 내려가면 자리는 두고 글만 감춰 화면이 출렁이지 않게 한다
+  strip.style.visibility = need || sheet.scrollHeight - sheet.scrollTop - sheet.clientHeight > 4 ? 'visible' : 'hidden';
 }
 
 /* ---------- 상품·영양정보 (아래에서 올라오는 창. 주문 화면은 그대로 둔다) ---------- */
@@ -432,7 +451,7 @@ function show(name, inputMethod = 'system') {
   if (!['menu', 'opt'].includes(name)) { S.voice = null; live?.stop(); } // 주문 확인부터 마이크를 끈다
   screen.innerHTML = VIEWS[name]();
   if (name === 'menu') syncMenu();
-  if (name === 'opt') syncOpt();
+  if (name === 'opt') { $('.sheet').addEventListener('scroll', syncStrip, { passive: true }); syncOpt(); }
   if (name === 'review') syncReview();
   if (name === 'start') startHome();
   if (name === 'done') later(reset, 20000);
@@ -730,7 +749,7 @@ const A = {
   qty: (v) => { const previous = S.opt.qty; S.opt.qty = Math.max(1, Math.min(9, S.opt.qty + +v)); syncOpt(); trackEvent('quantity_changed', { product_id: S.opt.pid, previous_quantity: previous, quantity: S.opt.qty }, { inputMethod: 'touch' }); },
   add: () => {
     if (P[S.opt.pid].temps.length && !S.opt.temp) {
-      $('.cta-bar .hint').textContent = '온도를 먼저 선택해 주세요. HOT 또는 ICE를 눌러 주세요.';
+      syncStrip();
       $('#tempGroup')?.scrollIntoView({ block: 'nearest' });
       return trackEvent('required_option_missing', { product_id: S.opt.pid, option_type: 'temperature' }, { inputMethod: 'touch' });
     }
