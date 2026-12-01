@@ -1,0 +1,259 @@
+{
+    "exportFormatVersion": 2,
+    "exportTime": "2026-12-01 01:26:28",
+    "containerVersion": {
+        "path": "accounts/6409302720/containers/289627531/versions/0",
+        "accountId": "6409302720",
+        "containerId": "289627531",
+        "containerVersionId": "0",
+        "container": {
+            "path": "accounts/6409302720/containers/289627531",
+            "accountId": "6409302720",
+            "containerId": "289627531",
+            "name": "hk06-uxpresso.onrender.com",
+            "publicId": "GTM-NXKKXPMM",
+            "usageContext": [
+                "WEB"
+            ],
+            "fingerprint": "1796088048641",
+            "tagManagerUrl": "https://tagmanager.google.com/#/container/accounts/6409302720/containers/289627531/workspaces?apiLink=container",
+            "features": {
+                "supportUserPermissions": true,
+                "supportEnvironments": true,
+                "supportWorkspaces": true,
+                "supportGtagConfigs": false,
+                "supportBuiltInVariables": true,
+                "supportClients": false,
+                "supportFolders": true,
+                "supportTags": true,
+                "supportTemplates": true,
+                "supportTriggers": true,
+                "supportVariables": true,
+                "supportVersions": true,
+                "supportZones": true,
+                "supportTransformations": false
+            },
+            "tagIds": [
+                "GTM-NXKKXPMM"
+            ]
+        },
+        "tag": [
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "tagId": "3",
+                "name": "Google Tag - GA4 UXPRESSO",
+                "type": "dest_ga",
+                "parameter": [
+                    {
+                        "type": "TEMPLATE",
+                        "key": "destinationId",
+                        "value": "G-4WW020Z079"
+                    }
+                ],
+                "fingerprint": "1796088118770",
+                "firingTriggerId": [
+                    "2147479573"
+                ],
+                "tagFiringOption": "ONCE_PER_EVENT",
+                "monitoringMetadata": {
+                    "type": "MAP"
+                },
+                "consentSettings": {
+                    "consentStatus": "NOT_SET"
+                }
+            },
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "tagId": "7",
+                "name": "GA4 Event - UXPRESSO",
+                "type": "gaawe",
+                "parameter": [
+                    {
+                        "type": "BOOLEAN",
+                        "key": "sendEcommerceData",
+                        "value": "false"
+                    },
+                    {
+                        "type": "TEMPLATE",
+                        "key": "eventName",
+                        "value": "{{Event}}"
+                    },
+                    {
+                        "type": "TEMPLATE",
+                        "key": "measurementIdOverride",
+                        "value": "G-4WW020Z079"
+                    }
+                ],
+                "fingerprint": "1796088246047",
+                "firingTriggerId": [
+                    "6"
+                ],
+                "tagFiringOption": "ONCE_PER_EVENT",
+                "monitoringMetadata": {
+                    "type": "MAP"
+                },
+                "consentSettings": {
+                    "consentStatus": "NOT_SET"
+                }
+            }
+        ],
+        "trigger": [
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "triggerId": "6",
+                "name": "Custom Event - UXPRESSO",
+                "type": "CUSTOM_EVENT",
+                "customEventFilter": [
+                    {
+                        "type": "MATCH_REGEX",
+                        "parameter": [
+                            {
+                                "type": "TEMPLATE",
+                                "key": "arg0",
+                                "value": "{{_event}}"
+                            },
+                            {
+                                "type": "TEMPLATE",
+                                "key": "arg1",
+                                "value": "^(start_screen_viewed|order_started|order_type_selected|menu_screen_viewed|category_selected|subcategory_selected|product_selected|product_detail_viewed|product_detail_closed|temperature_selected|option_selected|option_changed|quantity_changed|customization_completed|add_to_cart|cart_item_removed|cart_quantity_changed|cart_clear_requested|cart_clear_cancelled|cart_cleared|order_review_viewed|continue_shopping_selected|order_reviewed|payment_screen_viewed|benefit_selected|benefit_applied|stamp_selected|payment_method_selected|payment_started|payment_succeeded|payment_failed|payment_status_unknown|order_completed|voice_order_started|voice_input_submitted|voice_recognition_succeeded|voice_recognition_failed|voice_intent_matched|voice_intent_unmatched|voice_ui_navigated|voice_retry_requested|input_method_switched|voice_order_ended|session_warning_viewed|session_extended|session_resumed|session_timed_out|order_cancelled)$"
+                            }
+                        ]
+                    }
+                ],
+                "fingerprint": "1796088199779"
+            }
+        ],
+        "builtInVariable": [
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "type": "PAGE_URL",
+                "name": "Page URL"
+            },
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "type": "PAGE_HOSTNAME",
+                "name": "Page Hostname"
+            },
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "type": "PAGE_PATH",
+                "name": "Page Path"
+            },
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "type": "REFERRER",
+                "name": "Referrer"
+            },
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "type": "EVENT",
+                "name": "Event"
+            }
+        ],
+        "fingerprint": "1796088388234",
+        "tagManagerUrl": "https://tagmanager.google.com/#/versions/accounts/6409302720/containers/289627531/versions/0?apiLink=version",
+        "gtagConfig": [
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "gtagConfigId": "4",
+                "type": "ogt_auto_events",
+                "parameter": [
+                    {
+                        "type": "BOOLEAN",
+                        "key": "enableOutboundClick",
+                        "value": "true"
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "enableScroll",
+                        "value": "true"
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "enableDownload",
+                        "value": "true"
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "enableHistoryEvents",
+                        "value": "true"
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "enableForm",
+                        "value": "true"
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "enableVideo",
+                        "value": "true"
+                    }
+                ],
+                "fingerprint": "1796088118788"
+            },
+            {
+                "accountId": "6409302720",
+                "containerId": "289627531",
+                "gtagConfigId": "5",
+                "type": "ogt_1p_data_v2",
+                "parameter": [
+                    {
+                        "type": "BOOLEAN",
+                        "key": "isAutoEnabled",
+                        "value": "true"
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "isManualEnabled",
+                        "value": "false"
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "autoPhoneEnabled",
+                        "value": "true"
+                    },
+                    {
+                        "type": "LIST",
+                        "key": "autoCollectExclusionSelectors",
+                        "list": [
+                            {
+                                "type": "MAP",
+                                "map": [
+                                    {
+                                        "type": "TEMPLATE",
+                                        "key": "exclusionSelector"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "isEnabled",
+                        "value": "true"
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "autoAddressEnabled",
+                        "value": "true"
+                    },
+                    {
+                        "type": "BOOLEAN",
+                        "key": "autoEmailEnabled",
+                        "value": "true"
+                    }
+                ],
+                "fingerprint": "1796088118792"
+            }
+        ]
+    }
+}
