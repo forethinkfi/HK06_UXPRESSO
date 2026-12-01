@@ -2,6 +2,8 @@
 
 > 비공식 프로토타입 문서입니다. 메가MGC커피의 공식 자료가 아닙니다. 대상: `/v6/index.html` · 2026-12-01
 
+> **2026-12-01 최종안 반영:** 아래 표의 "고정된 8개 버튼"과 "이전·다음·일시정지"는 [최종 보정](#최종-보정)으로 대체되었습니다.
+
 ## 전후
 
 | 영역 | 이전 | 이후 |
@@ -39,3 +41,21 @@
 ## 남은 확인
 
 실기기 크기·도달 범위, 실제 판매·재고 데이터, 실제 Gemini·마이크, GTM 게시와 GA4 수신, 사용성 테스트(아이스 아메리카노, 따뜻한 카페라떼, 디카페인, 신메뉴, 콜라보, 음성, 옵션 수정). 원형 배치가 격자보다 쉽다는 근거는 아직 없습니다.
+
+## 최종 보정
+
+| 영역 | 변경 |
+|---|---|
+| 원형 카테고리 | 90초에 한 바퀴 시계 방향 회전(`ORBIT_SECONDS`). 글자·그림은 바로 선 상태 유지. 누름·키보드 포커스·대화상자·비활성 탭에서 정지하고, 조작한 뒤에는 홈에 다시 들어올 때까지 멈춤 |
+| 터치 안전 | 24px 넘게 끌면 선택하지 않음. 수량 버튼은 250ms 안의 연타 무시 |
+| 프로모션 | 8초, 300ms 페이드. 이전·다음·일시정지 버튼 삭제 |
+| 접근성 설정 | 화면 움직임 줄이기, 카테고리 회전 정지, 프로모션 자동 전환 정지. 주문 세션 동안 유지 |
+| 상품 상세 | 선택 요약 + 주문금액 + `장바구니 담기`. 모든 옵션 2줄, 컵 그림 삭제. 필수(온도)는 노랑, 선택 옵션은 연노랑 |
+| 결제 | 진행 4단계, 시연 제한 안내, 주문금액·할인금액·결제할 금액 |
+| 이미지 | 불러오지 못하면 숨기고 글자로 대신 |
+
+**이미지 오류:** 상품·로고 255개를 로컬에서 모두 불러왔습니다. 보고된 로딩 오류는 재현하지 못해 원인을 확정하지 않았고 대체 표시만 넣었습니다.
+
+**분석 이벤트 대응** (기존 이름 유지): `home_view`=`start_screen_viewed`, `home_category_selected`=`category_selected`, `promotion_impression`=`view_promotion`, `promotion_selected`=`select_promotion`, `quick_order_selected`=`quick_menu_selected`, `product_view`=`product_detail_viewed`, `mock_payment_completed`=`payment_succeeded`, `motion_setting_changed`=`accessibility_enabled`(+`motion_enabled`). `entry_source`는 `home_category`·`home_promotion`·`home_quick_menu`·`menu_quick_menu`·`category`·`voice`를 그대로 씁니다(요청의 `orbit_category`·`promotion`·`quick_order`·`menu_list`에 해당). `promotion_changed`·`paused`·`resumed`는 버튼이 없어져 더 발생하지 않습니다.
+
+**미확인:** 실기기에서 회전 중 누르기, 90초 속도, 연노랑 선택 상태의 구분(색 대비가 낮아 테두리·굵기에 의존).
