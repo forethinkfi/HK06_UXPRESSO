@@ -5,6 +5,7 @@
 | 문서 | 내용 |
 |---|---|
 | [analytics/](analytics/ANALYTICS_README.md) | GTM·GA4 연결, 이벤트 정의, KPI·퍼널·QA·UT 관찰 양식 |
+| [CART_DETAIL_REFINEMENT.md](CART_DETAIL_REFINEMENT.md) | **장바구니·상품 상세 개선** — 고정 높이 요약, 상품 정보 창, 남은 확인 |
 | [FINAL_REFINEMENT.md](FINAL_REFINEMENT.md) | **최종 보정** — 홈, 배지, 주문 완료, 남은 확인 |
 | [MENU_NAVIGATION_V3.md](MENU_NAVIGATION_V3.md) | **메뉴 탐색 개편** — 상단 분류, 페이지 이동, 분류 매핑, 남은 확인 |
 | [HOME_MENU_V4.md](HOME_MENU_V4.md) | **홈·빠른 메뉴 v4.0** — 전후, 설정, 요청과 다른 점, 남은 확인 |

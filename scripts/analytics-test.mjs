@@ -56,5 +56,13 @@ check('음성: 고객 대답 전에는 담지 않음', st.items.length === 0 && 
 engine.onInput('네', true); order();
 check('음성: 대답 뒤 다시 호출하면 담고 확인 카드 해제', st.items.length === 1 && st.voice.pending === null);
 
+const { cartSummary } = await import('../public/v6/cart-summary.js');
+const line = (pid, temp, qty) => ({ pid, temp, qty });
+const mixed = cartSummary([line('a', 'HOT', 1), line('a', 'ICE', 2), line('b', 'ICE', 1)]);
+check('장바구니: 종류는 상품 기준, 항목은 온도별로 유지', mixed.kinds === 2 && mixed.lines === 3 && mixed.quantity === 4 && mixed.temp === null);
+const many = cartSummary(['a', 'b', 'c', 'd', 'e', 'f'].map((p) => line(p, null, p === 'a' ? 4 : 1)));
+check('장바구니: 썸네일 3개와 남은 종류 수', many.thumbs.length === 3 && many.rest === 3 && many.quantity === 9 && many.first.pid === 'a');
+check('장바구니: 대표 상품을 지우면 다음 상품', cartSummary([line('b', 'ICE', 1)]).first.pid === 'b' && cartSummary([]).first === null);
+
 console.log(`Analytics tests: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

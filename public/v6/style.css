@@ -112,16 +112,14 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 .subs button{height:72px;flex:0 1 auto;min-width:0;padding:0 24px;border-radius:var(--r-sm);background:var(--white);box-shadow:inset 0 0 0 1px var(--border);font-size:26px;font-weight:600;white-space:nowrap}
 .subs button[aria-selected=true]{background:var(--black);color:var(--white);box-shadow:none;font-weight:700}
 .cats button:active{background:var(--pressed)}
-.list-head{flex:none;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 40px}
-.list-head h2{font-size:32px;line-height:44px;font-weight:700}
-.list-head span{font-size:24px;font-weight:500;color:var(--gray-70)}
-/* 두 줄의 자리를 고정해 쪽 이동 버튼이 움직이지 않게 한다 */
-#grid{flex:none;height:912px;padding:0 40px;overflow-y:auto;scrollbar-width:none}
-.pager{flex:none;height:112px;display:flex;align-items:center;justify-content:space-between;padding:0 40px}
-.pager .btn{width:240px;height:80px;font-size:28px;background:var(--white);box-shadow:inset 0 0 0 1px var(--black)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 두 줄 자리를 확보해 마지막 쪽에서도 쪽 이동 위치를 지킨다. 긴 이름이 많은 쪽만 조금 내려간다 */
+#grid{flex:none;min-height:832px;margin-top:16px;padding:0 40px}
+.pager{flex:none;display:flex;align-items:center;justify-content:center;gap:32px;margin:24px 0}
+.pager .btn{width:192px;height:88px;font-size:28px;background:var(--white);box-shadow:inset 0 0 0 1px var(--black)}
 .pager .btn svg.lucide{width:28px;height:28px}
 .pager .btn:disabled{background:var(--gray-5);color:var(--gray-60);box-shadow:inset 0 0 0 1px var(--gray-10)}
-.pager p{font-size:30px;color:var(--gray-70)}
+.pager p{width:96px;text-align:center;font-size:30px;color:var(--gray-70)}
 .pager p b{color:var(--black)}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 16px}
 /* subgrid: 같은 줄의 상품명 시작과 가격 위치를 맞추고, 긴 이름은 줄 전체를 늘린다 */
@@ -130,68 +128,83 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 .card .shot-bg{display:block;background:var(--gray-5);border-radius:var(--r-sm);overflow:hidden}
 .card img{width:100%;aspect-ratio:1}
 .card .badge{position:absolute;left:12px;top:12px}
-.card b{font-size:28px;line-height:36px;font-weight:600;min-height:72px;margin-top:16px;overflow-wrap:anywhere}
-.card strong{font-size:30px;line-height:40px;font-weight:700;margin-top:8px}
+.card b{font-size:28px;line-height:38px;font-weight:600;min-height:76px;margin-top:16px;overflow-wrap:anywhere}
+.card strong{font-size:32px;line-height:42px;font-weight:700;margin-top:8px}
 .card .img-fallback{aspect-ratio:1}
 .load-fail{padding:800px 40px;text-align:center;font-size:36px;line-height:52px}
 .empty{padding:200px 0;text-align:center;font-size:28px;line-height:40px;color:var(--gray-70)}
 .cart{flex:none;margin-top:auto;border-top:1px solid var(--gray-10);background:var(--white);position:relative}
 .session{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 40px;background:var(--gray-5);color:var(--gray-70);font-size:24px;line-height:34px}
 .session .btn{padding:0 24px;background:transparent;box-shadow:none;color:var(--black);text-decoration:underline;text-underline-offset:8px}
-.cart-body{display:flex;align-items:center;justify-content:space-between;gap:32px;padding:20px 40px 24px}
-.cart-info{flex:1;min-width:0}
-.cart-title{display:flex;align-items:center;gap:12px;font-size:30px;line-height:40px;white-space:nowrap}
-.cart-title svg.lucide{width:40px;height:40px}
+.cart-box{height:356px;padding:24px 40px;display:flex;flex-direction:column;gap:16px}
+.cart-head{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between}
+.cart-title{display:flex;align-items:center;gap:12px;font-size:32px;line-height:44px;white-space:nowrap}
+.cart-title svg.lucide{width:32px;height:32px}
 .cart-title svg.bump{animation:bump 600ms ease}
-.products{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:8px;font-size:28px;line-height:36px;font-weight:500}
-.products p{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cart .clear{height:64px;padding:0 16px;font-size:24px;font-weight:500;color:var(--gray-70)}
+.cart-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,6fr) minmax(0,4fr);gap:32px}
+.products{min-width:0;display:flex;align-items:center}
+.products .none{font-size:26px;color:var(--gray-70)}
+.products .one{display:flex;align-items:center;gap:16px;min-width:0}
+.products .many{display:flex;flex-direction:column;gap:12px;min-width:0}
+.thumbs{display:flex;gap:8px}
 .thumb-img{width:64px;height:64px;flex:none;border-radius:var(--r-sm);background:var(--gray-5);animation:popIn 400ms ease both}
+.one .thumb-img{width:80px;height:80px}
 .thumb-img img{width:100%;height:100%}
-.amount{display:flex;align-items:baseline;gap:16px;margin-top:8px;font-size:28px;font-weight:500}
-.amount strong{font-size:48px;line-height:60px;font-weight:700}
-.acts{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:360px;flex:none}
-.acts .btn-destructive{height:64px;box-shadow:none;background:transparent;font-size:24px}
-.cart.is-empty .amount,.cart.is-empty .btn-destructive{display:none}
-.cart.is-empty .products{min-height:36px;font-size:24px;font-weight:400}
-.cart .added{position:absolute;left:40px;right:40px;bottom:calc(100% + 16px);background:var(--black);color:var(--white);border-radius:var(--r-sm);padding:20px 24px;font-size:28px;line-height:40px;text-align:center;pointer-events:none;z-index:5}
+.more-kinds{width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--border);font-size:26px;font-weight:700}
+.products .text{display:flex;flex-direction:column;min-width:0}
+.products .one .text{gap:8px}
+.products .text b{font-size:28px;line-height:38px;font-weight:600;overflow-wrap:anywhere}
+.products .text small{font-size:24px;line-height:34px;color:var(--gray-70);margin-top:4px}
+.order{display:flex;flex-direction:column;justify-content:flex-end;gap:16px}
+.order .amount{display:block;margin:0;text-align:right;font-size:26px;line-height:36px;font-weight:500}
+.order .amount span{display:block}
+.order .amount strong{display:block;margin-top:4px;font-size:48px;line-height:60px;font-weight:700;white-space:nowrap}
+/* 담김 알림은 세션 안내 자리에 잠깐 덮는다: 버튼·상품을 가리지 않고 화면이 밀리지 않는다 */
+.cart .added{position:absolute;left:0;right:0;top:0;height:72px;display:flex;align-items:center;justify-content:center;padding:0 40px;background:var(--black);color:var(--white);font-size:26px;line-height:34px;text-align:center;pointer-events:none;z-index:5}
 .cart .added:empty{display:none}
 
 /* 03 option: 상품 요약 → 옵션 → 아래 고정 담기 버튼 */
-.hero{flex:none;display:flex;align-items:center;gap:40px;padding:24px 40px;background:var(--gray-5)}
-.hero>img{width:264px;height:264px;flex:none}
+.hero{flex:none;display:flex;align-items:center;gap:40px;padding:32px 40px;background:var(--gray-5)}
+.hero>img{width:240px;height:240px;flex:none}
 .hero>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
-.hero h1{font-size:44px;line-height:56px}
+.hero h1{font-size:40px;line-height:52px}
+.hero>div{gap:16px}
+.caution{font-size:24px;line-height:34px;font-weight:700;color:var(--black)}
+.caution:empty{display:none}
+.info-btn{height:80px;min-width:280px;margin-top:8px;font-size:26px;background:var(--white);box-shadow:inset 0 0 0 1px var(--border)}
+.info-btn svg.lucide{width:28px;height:28px}
 .base{display:flex;align-items:baseline;gap:16px;font-size:26px;color:var(--gray-70)}
 .base strong{font-size:40px;line-height:52px;color:var(--black)}
-#more{background:var(--gray-5);border-radius:var(--r-sm);padding:32px;font-size:26px;line-height:36px;animation:fadeIn 180ms ease both}
-#more ul{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);column-gap:24px;margin:4px 0}
-#more>p:first-child{margin-bottom:16px}
-#more .cap{margin-top:16px}
-.sheet{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:24px;padding:24px 40px}
+.sheet{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:40px;padding:32px 40px}
+.plain-desc{font-size:26px;line-height:38px}
 .sheet>*{flex:none}
 .sheet h2,.where h2{font-size:32px;line-height:44px;font-weight:700}
 .label{display:flex;align-items:center;gap:12px}
 .badge.opt{background:var(--gray-5)}
-.desc{font-size:26px;line-height:36px;margin-top:4px;color:var(--gray-70)}
+.desc{font-size:26px;line-height:36px;margin-top:8px;color:var(--gray-70)}
 .line{display:flex;align-items:center;justify-content:space-between;gap:24px}
 .temp-only{margin-top:16px;font-size:30px;line-height:44px}
 .temp-only b{font-size:36px}
-.picks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;margin-top:12px}
-.picks button{flex-direction:column;gap:0;min-height:88px;padding:8px 12px;border-radius:var(--r-sm);background:var(--white);box-shadow:inset 0 0 0 1px var(--border);font-size:30px;line-height:40px;font-weight:600}
+.picks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+.picks button{flex-direction:column;gap:4px;min-height:104px;padding:8px 12px;border-radius:var(--r-sm);background:var(--white);box-shadow:inset 0 0 0 1px var(--border);font-size:30px;line-height:40px;font-weight:600}
 .picks small{font-size:26px;line-height:34px;font-weight:500}
-.picks.temp button{min-height:104px;font-size:28px;line-height:36px;font-weight:500}
+.picks.temp button{min-height:112px;font-size:28px;line-height:36px;font-weight:500}
 .picks.temp b{font-size:36px;line-height:44px;font-weight:700}
-.picks button[aria-checked=true]{background:var(--yellow-soft);box-shadow:inset 0 0 0 1px var(--black);font-weight:700}
+.picks button[aria-checked=true]{background:var(--yellow);box-shadow:inset 0 0 0 1px var(--black);font-weight:700}
 .picks button[aria-checked=true] small{font-weight:700}
-/* 필수 선택(온도)만 진한 노랑 */
-.picks.temp button[aria-checked=true]{background:var(--yellow)}
 .picks button:active{background:var(--pressed)}
 .sheet .stepper{gap:16px}
-.cta-bar{flex:none;border-top:1px solid var(--gray-10);padding:16px 40px 32px;display:flex;flex-direction:column;gap:8px}
+.cta-bar{flex:none;border-top:1px solid var(--gray-10);padding:24px 40px;display:flex;flex-direction:column}
+.order-row{height:96px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.order-row .amount{display:block;margin:0;font-size:26px;line-height:36px;font-weight:500}
+.order-row .amount span{display:block}
+.order-row .amount strong{display:block;margin-top:4px;font-size:48px;line-height:56px;font-weight:700;white-space:nowrap}
+.cta-bar .stepper{gap:16px}
+.cta-bar .stepper output{width:96px;white-space:nowrap}
 .cta-bar .cta{width:100%}
-.picked{font-size:26px;line-height:36px;color:var(--gray-70)}
-.sum{display:flex;justify-content:space-between;align-items:baseline;font-size:28px;line-height:40px}
-.sum strong{font-size:48px;line-height:60px;font-weight:700}
+/* 안내 자리를 늘 잡아 두어 담기 버튼이 움직이지 않는다 */
+.cta-bar .hint{display:block;height:40px;margin:0;line-height:40px}
 .hint{font-size:28px;line-height:40px;text-align:center;color:var(--error);font-weight:600}
 .hint:empty{display:none}
 .stepper{display:flex;align-items:center;gap:8px}
@@ -321,6 +334,23 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 
 dialog{margin:auto;width:920px;border:0;border-radius:var(--r-modal);padding:40px;box-shadow:0 8px 24px rgba(23,23,23,.2),0 0 0 2000px rgba(14,15,14,.6);position:absolute;inset:0;height:fit-content;font-size:28px;line-height:40px;color:var(--black);z-index:100}
 dialog .pair{display:flex;gap:16px;margin-top:32px}
+dialog.info-sheet{top:auto;bottom:0;left:0;right:0;margin:0;width:100%;max-height:1536px;padding:0;border-radius:var(--r-modal) var(--r-modal) 0 0;box-shadow:0 0 0 2000px rgba(0,0,0,.4);animation:sheetUp 220ms ease-out both}
+dialog.info-sheet[open]{display:flex;flex-direction:column}
+.info-sheet header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:24px 40px;border-bottom:1px solid var(--gray-10)}
+.info-sheet header h2{font-size:40px;line-height:52px}
+.info-sheet header .icon-btn{width:80px;height:80px;box-shadow:none}
+.info-body{flex:1;min-height:0;overflow-y:auto;padding:40px;display:flex;flex-direction:column;gap:32px;font-size:26px;line-height:38px}
+.info-body h3{font-size:30px;line-height:40px;margin-bottom:12px}
+.info-body h3.variant{margin:0;padding-top:24px;border-top:2px solid var(--black)}
+.highlights{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.highlights div{background:var(--gray-5);border-radius:var(--r-md);padding:24px}
+.highlights span{display:block;font-size:24px}
+.highlights b{display:block;font-size:40px;line-height:52px}
+.info-body dl div{display:flex;justify-content:space-between;align-items:center;gap:24px;min-height:64px;border-bottom:1px solid var(--gray-10)}
+.info-body dd{font-size:28px;font-weight:600;text-align:right}
+.source{font-size:22px;line-height:32px;color:var(--gray-70)}
+.info-sheet footer{flex:none;padding:24px 40px;border-top:1px solid var(--gray-10)}
+.info-sheet footer .black{width:100%;height:96px;background:var(--black);color:var(--white);font-size:30px;font-weight:700}
 dialog .pair .btn{flex:1;height:112px}
 .field{height:88px;margin:24px 0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--black);display:flex;align-items:center;padding:0 24px}
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}

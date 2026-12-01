@@ -1,4 +1,5 @@
 // v2-I 시안의 흐름·모션을 디자인 시스템 v6로 옮긴 비공식 프로토타입. 가격·분류는 시연용(menu-data.json).
+import { cartSummary } from './cart-summary.js';
 import { createLive } from './live-adapter.js'; // Gemini Live 음성 주문 연결부 (AI 코드는 live-adapter.js·../live-client.js·서버 lib/에 있다)
 import { cartMetrics, completeOrderSession, endOrderSession, getOrderSession, incrementExtension, resetOrderSession, setEntrySource, setOrderStage, setOrderType, startOrderSession, trackEvent } from './analytics.js';
 const IMG = 'https://ik.imagekit.io/siney0051/%EB%A9%94%EA%B0%80%EC%BB%A4%ED%94%BC_%ED%82%A4%EC%98%A4%EC%8A%A4%ED%81%AC_IMG/mega_kiosk/';
@@ -151,7 +152,7 @@ const VIEWS = {
         <div class="cats" role="tablist" aria-label="카테고리">${CATS.map((n, i) => `<button role="tab" data-a="selCat" data-v="${i}">${n}</button>`).join('')}</div>
         <div class="subs" role="tablist" aria-label="세부 분류"></div>
       </div>
-      <div class="list-head"><h2></h2><span></span></div>
+      <h2 class="sr-only list-sr"></h2>
       <div id="grid"></div>
       <nav class="pager" aria-label="메뉴 페이지">
         <button class="btn" data-a="page" data-v="-1" aria-label="이전 메뉴 페이지">${icon('chevron-left')}이전</button>
@@ -160,13 +161,12 @@ const VIEWS = {
       </nav>
       <footer class="cart">
         <div class="session"><p role="status">${IDLE_COPY}</p><button class="btn btn-secondary" data-a="extend">시간 연장</button></div>
-        <div class="cart-body">
-          <div class="cart-info">
-            <div class="cart-title">${icon('shopping-cart')}<b>장바구니</b><b class="count"></b></div>
+        <div class="cart-box">
+          <div class="cart-head"><div class="cart-title">${icon('shopping-cart')}<b>장바구니</b><b class="count"></b></div><button class="btn clear" data-a="askClear">전체 삭제</button></div>
+          <div class="cart-body">
             <div class="products"></div>
-            <p class="amount"><span>주문금액</span><strong></strong></p>
+            <div class="order"><p class="amount"><span>주문금액</span><strong></strong></p><button class="btn btn-primary" data-a="review">주문 확인</button></div>
           </div>
-          <div class="acts"><button class="btn btn-primary" data-a="review">주문 확인</button><button class="btn btn-destructive" data-a="askClear">전체 삭제</button></div>
         </div>
         <p class="added" role="status"></p>
       </footer></section>`;
@@ -186,13 +186,16 @@ const VIEWS = {
     return `<section class="scr" aria-label="옵션 선택">${header(S.opt.editId ? 'edit' : 'menu')}
       <div class="hero">
         <img class="mult" id="optImg" alt="${p.name}">
-        <div><h1>${p.name}</h1><p class="base"><span>기본 가격</span><strong id="unit"></strong></p>
-          <button class="btn btn-link" data-a="more" aria-expanded="false" aria-controls="more"><span>상품 정보 보기</span>${icon('chevron-down')}</button></div>
+        <div><h1>${p.name}</h1><p class="base"><span>기본 가격</span><strong id="unit"></strong></p><p class="caution" id="caution"></p>
+          <button class="btn info-btn" data-a="more" aria-haspopup="dialog">${icon('info')}<span>상품·영양정보</span>${icon('chevron-right')}</button></div>
       </div>
-      <div class="sheet"><div id="more" hidden></div>${temps}${groups}
-        <div class="group line"><h2>수량</h2><div class="stepper"><button class="icon-btn" data-a="qty" data-v="-1" aria-label="수량 줄이기">${icon('minus')}</button><output></output><button class="icon-btn" data-a="qty" data-v="1" aria-label="수량 늘리기">${icon('plus')}</button></div></div>
-      </div>
-      <div class="cta-bar"><p class="hint" role="alert"></p><p class="picked"></p><p class="sum"><span>주문금액</span><strong></strong></p><button class="btn btn-primary cta" data-a="add" id="addBtn"></button></div></section>`;
+      <div class="sheet">${temps}${groups}${temps || groups ? '' : `<p class="plain-desc">${p.description}</p>`}</div>
+      <div class="cta-bar">
+        <div class="order-row"><p class="amount"><span></span><strong></strong></p>
+          <div class="stepper"><button class="icon-btn" data-a="qty" data-v="-1" aria-label="수량 줄이기">${icon('minus')}</button><output></output><button class="icon-btn" data-a="qty" data-v="1" aria-label="수량 늘리기">${icon('plus')}</button></div></div>
+        <p class="hint" role="alert"></p>
+        <button class="btn btn-primary cta" data-a="add" id="addBtn"></button>
+      </div></section>`;
   },
   review() {
     return `<section class="scr" aria-label="주문 확인">${header('review')}${steps(1)}
@@ -306,8 +309,7 @@ function syncMenu() {
   const list = listFor(S.cat, S.sub), pages = totalPages();
   S.page = Math.min(Math.max(1, S.page), pages);
   const section = (p) => (S.cat === 1 && S.sub === 0 && quick.includes(p) ? 'signature' : 'category');
-  $('.list-head h2').textContent = S.sub ? `${CATS[S.cat]} · ${SUBS[S.cat][S.sub].n}` : `${CATS[S.cat]} 전체`;
-  $('.list-head span').textContent = `총 ${list.length}개 메뉴`;
+  $('.list-sr').textContent = `${CATS[S.cat]} ${SUBS[S.cat][S.sub].n}, 총 ${list.length}개 메뉴`;
   const shown = list.slice((S.page - 1) * size, S.page * size);
   $('#grid').innerHTML = shown.length ? `<div class="grid">${shown.map((p) => card(p, section(p))).join('')}</div>` : '<p class="empty">이 분류는 준비 중이에요.<br>다른 메뉴를 골라 주세요.</p>';
   $('.pager').style.visibility = pages > 1 ? 'visible' : 'hidden';
@@ -329,40 +331,93 @@ function turnPage(d, inputMethod = 'touch') {
   trackEvent('product_page_changed', listParams(inputMethod === 'voice' ? 'voice' : 'pagination', previous), { inputMethod });
   return true;
 }
+const unitWord = (p) => (p.kind === 'd' ? '잔' : '개');
 function syncCart() {
-  const n = count();
-  const kinds = [...new Map(S.items.map((i) => [i.pid, i])).values()]; // 상품 종류 (온도·옵션이 달라도 1종)
-  const name = kinds.length && P[kinds[0].pid].name;
-  const text = !n ? '메뉴를 선택해 주세요.' : kinds.length > 1 ? `${name} 외 ${kinds.length - 1}종` : `${name} ${n}개`;
+  const c = cartSummary(S.items), n = c.quantity;
+  const thumb = (i) => `<span class="thumb-img">${pic(P[i.pid], i.temp)}</span>`;
+  let html = '<p class="none">아직 담은 메뉴가 없어요.</p>';
+  if (c.kinds === 1) {
+    const p = P[c.first.pid];
+    html = `<div class="one">${thumb(c.first)}<div class="text"><b>${p.name}</b><small>${[c.temp, `${n}${unitWord(p)}`].filter(Boolean).join(' · ')}</small></div></div>`;
+  } else if (c.kinds) {
+    html = `<div class="many"><div class="thumbs">${c.thumbs.map(thumb).join('')}${c.rest ? `<span class="more-kinds" aria-label="그 밖에 ${c.rest}종">+${c.rest}</span>` : ''}</div>
+      <div class="text"><b>${P[c.first.pid].name} 외 ${c.kinds - 1}종</b><small>총 ${c.kinds}종 · ${n}개</small></div></div>`;
+  }
   setBump($('.cart .count'), `${n}개`);
-  $('.cart .products').innerHTML = `${n ? `<span class="thumb-img">${pic(P[kinds[0].pid], kinds[0].temp)}</span>` : ''}<p>${text}</p>`;
+  $('.cart .products').innerHTML = html;
   setBump($('.cart .amount strong'), won(total()));
   $('.cart .btn-primary').disabled = !n;
-  $('.cart').classList.toggle('is-empty', !n);
+  $('.cart .clear').style.visibility = n ? 'visible' : 'hidden';
 }
 function syncOpt() {
   const o = S.opt, p = P[o.pid];
   const temp = o.temp || dtemp(p);
   for (const g of p.options) if (g.onlyTemp && o.temp !== g.onlyTemp) delete o.opts[g.id];
-  $('#unit').textContent = won(unit(o.pid, o.temp)); // 기본 가격: 옵션·수량을 넣지 않은 값
+  // 온도를 고르기 전에는 확정 금액처럼 보이지 않게 시작 가격으로 적는다
+  const need = p.temps.length && !o.temp;
+  const priceOf = (opts, qty) => {
+    const values = need ? p.temps.map((t) => unit(o.pid, t, opts) * qty) : [unit(o.pid, o.temp, opts) * qty];
+    const min = Math.min(...values);
+    return won(min) + (values.some((v) => v !== min) ? '~' : '');
+  };
+  $('#unit').textContent = priceOf({}, 1); // 기본 가격: 옵션·수량을 넣지 않은 값
   $('#optImg').src = src(p, temp);
   $$('.temp button').forEach((b) => b.setAttribute('aria-checked', b.dataset.v === o.temp));
   $$('.group[data-only]').forEach((g) => { g.hidden = g.dataset.only !== o.temp; });
   $$('[data-a=option]').forEach((b) => b.setAttribute('aria-checked', (o.opts[b.dataset.g] || 0) === +b.dataset.v));
-  setBump($('.sheet .stepper output'), String(o.qty));
+  setBump($('.cta-bar .stepper output'), `${o.qty}${unitWord(p)}`);
   $('[data-a=qty][data-v="-1"]').disabled = o.qty <= 1;
   $('[data-a=qty][data-v="1"]').disabled = o.qty >= 9;
-  if (o.temp) $('.cta-bar .hint').textContent = '';
-  $('.cta-bar .picked').textContent = [o.temp, ...chosen(o.pid, o.opts).map(({ group, choice }) => (group.id === 'ice' ? `얼음 ${choice.label}` : choice.label)), `${o.qty}${p.kind === 'd' ? '잔' : '개'}`].filter(Boolean).join(' · ');
-  setBump($('.cta-bar .sum strong'), won(unit(o.pid, o.temp, o.opts) * o.qty));
+  $('.cta-bar .amount span').textContent = need ? '예상 주문금액' : '주문금액';
+  setBump($('.cta-bar .amount strong'), priceOf(o.opts, o.qty));
+  $('.cta-bar .hint').textContent = need ? '온도를 선택해 주세요.' : '';
+  $('#addBtn').disabled = !!need;
   $('#addBtn').textContent = o.editId ? '수정 완료' : '장바구니 담기';
-  // 영양 정보는 확인된 값만 보여준다
-  const info = p.info[temp] || p.info.one || Object.values(p.info)[0];
-  const date = p.info_source.match(/\d{4}-\d{2}-\d{2}/)?.[0];
-  $('#more').innerHTML = `<p>${p.description}</p>${info ? `${info.volume || info.kcal ? `<p>${[info.volume && `용량 ${info.volume}`, info.kcal && `열량 ${info.kcal}`].filter(Boolean).join(' · ')}</p>` : ''}
-    <p><b>알레르기</b> ${info.allergens || '확인되지 않았어요'}</p><ul>${(info.nutrition || []).map((n) => `<li>${n}</li>`).join('')}</ul>` : '<p>영양·알레르기 정보는 확인되지 않았어요.</p>'}
-    <p class="cap">알레르기가 있으면 주문 전에 직원에게 꼭 확인해 주세요.${date ? ` 메가MGC커피 홈페이지 기준(${date})이에요.` : ''}</p>`;
+  // 꼭 알아야 하는 안전 정보는 요약에도 보인다
+  const high = variantsOf(p, o.temp).filter((v) => caffeineHigh(p.info[v]));
+  $('#caution').textContent = high.length ? `${!o.temp && p.temps.length > 1 && high.length === 1 ? `${high[0]} ` : ''}고카페인 함유` : '';
 }
+
+/* ---------- 상품·영양정보 (아래에서 올라오는 창. 주문 화면은 그대로 둔다) ---------- */
+function variantsOf(p, temp) {
+  if (temp && p.info[temp]) return [temp];
+  const both = p.temps.filter((t) => p.info[t]);
+  return both.length ? both : Object.keys(p.info).slice(0, 1);
+}
+// 데이터의 알레르기 칸에는 '고카페인 함유'가 섞여 있어 나눠서 보여준다
+const caffeineHigh = (info) => /고카페인/.test(info?.allergens || '');
+const allergensOf = (info) => (info?.allergens || '').replace(/고카페인\s*함유/g, '').replace(/함유/g, '').split(',').map((x) => x.trim()).filter(Boolean).join(', ');
+function infoBlock(p, key, heading) {
+  const info = p.info[key];
+  if (!info) return '<section><p>영양 정보는 확인되지 않았어요.</p><p>알레르기 정보는 직원에게 확인해 주세요.</p></section>';
+  const rows = (info.nutrition || []).map((n) => { const m = n.match(/^(\D+?)\s*(\d[\d,.]*.*)$/); return m ? `<div><dt>${m[1].trim()}</dt><dd>${m[2]}</dd></div>` : `<div><dt>${n}</dt><dd></dd></div>`; }).join('');
+  const key2 = [['용량', info.volume], ['열량', info.kcal]].filter(([, v]) => v).map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
+  const allergens = allergensOf(info);
+  return `${heading ? `<h3 class="variant">${key} ${TEMP_KR[key] || ''} 기준</h3>` : ''}
+    ${key2 ? `<div class="highlights">${key2}</div>` : ''}
+    ${rows ? `<section><h3>상세 영양성분</h3><dl>${rows}</dl></section>` : ''}
+    <section><h3>카페인</h3><p>${caffeineHigh(info) ? '고카페인 함유' : '고카페인 표시가 없어요.'}</p></section>
+    <section><h3>알레르기 유발 성분</h3><p>${allergens || '알레르기 정보는 직원에게 확인해 주세요.'}</p>${allergens ? '<p class="cap">알레르기가 있으면 주문 전에 직원에게 꼭 확인해 주세요.</p>' : ''}</section>`;
+}
+function infoSheet() {
+  const o = S.opt, p = P[o.pid], list = variantsOf(p, o.temp);
+  if (S.voice) endVoice('info_sheet'); // 보는 동안 말로 주문이 바뀌지 않게. 닫아도 자동으로 켜지 않는다
+  const date = p.info_source.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+  open(`<header><h2 id="info-title">상품·영양정보</h2><button class="icon-btn" data-a="closeInfo" aria-label="상품·영양정보 닫기">${icon('x')}</button></header>
+    <div class="info-body" tabindex="0">
+      <section><h3>${p.name}</h3><p>${p.description || '상품 설명이 등록되지 않았어요.'}</p></section>
+      ${list.length ? list.map((k) => infoBlock(p, k, list.length > 1 || (p.temps.length > 1 && !!o.temp))).join('') : infoBlock(p, '', false)}
+      <p class="source">메가MGC커피 홈페이지 기준${date ? `(${date})` : ''}이에요. 가격·옵션은 시연용이에요.</p>
+    </div>
+    <footer><button class="btn black" data-a="closeInfo">닫기</button></footer>`, 'info');
+}
+function closeInfo() {
+  dialogKind = ''; dlg.close();
+  screen.inert = voiceEl.inert = false; // close 이벤트보다 먼저 풀어야 버튼에 초점이 돌아간다
+  $('.hero [data-a=more]')?.focus({ preventScroll: true, focusVisible: false });
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && dlg.open && dlg.classList.contains('info-sheet')) closeInfo(); });
+
 function syncReview(redraw) {
   if (redraw) $('.rows').innerHTML = rows(false);
   $('.total').innerHTML = `<span>주문금액 · 총 ${count()}개</span><strong>${won(total())}</strong>`;
@@ -377,7 +432,7 @@ function show(name, inputMethod = 'system') {
   if (!['menu', 'opt'].includes(name)) { S.voice = null; live?.stop(); } // 주문 확인부터 마이크를 끈다
   screen.innerHTML = VIEWS[name]();
   if (name === 'menu') syncMenu();
-  if (name === 'opt') { syncOpt(); const p = P[S.opt.pid]; if (!p.temps.length && !p.options.length) $('#more').hidden = false, $('.hero [data-a=more]').remove(); }
+  if (name === 'opt') syncOpt();
   if (name === 'review') syncReview();
   if (name === 'start') startHome();
   if (name === 'done') later(reset, 20000);
@@ -462,7 +517,7 @@ function add({ pid, temp, qty, opts = {} }, inputMethod = 'touch') {
   const cartIcon = $('.cart-title svg');
   cartIcon?.classList.remove('bump'); void cartIcon?.getBoundingClientRect(); cartIcon?.classList.add('bump');
   const added = $('.cart .added');
-  added.textContent = `${P[pid].name} ${qty}개를 장바구니에 담았어요.`;
+  added.textContent = `${P[pid].name} ${qty}${P[pid].kind === 'd' ? '잔을' : '개를'} 담았어요.`;
   later(() => { added.textContent = ''; }, 2000);
   const price = unit(pid, temp, opts);
   trackEvent('customization_completed', { product_id: pid, temperature: temp || undefined, quantity: qty, unit_price: price }, { inputMethod });
@@ -514,7 +569,12 @@ function failDialog(reason, solution) {
 /* ---------- 대화상자 ---------- */
 // 열려 있는 동안 뒤 화면은 누를 수 없다 (바깥 터치로는 닫히지도 실행되지도 않는다)
 let dialogKind = '';
-function open(html, kind = '') { dialogKind = kind || dialogKind; dlg.innerHTML = html; if (!dlg.open) dlg.show(); screen.inert = voiceEl.inert = true; icons(); }
+function open(html, kind = '') {
+  dialogKind = kind || dialogKind;
+  const sheet = kind === 'info';
+  dlg.classList.toggle('info-sheet', sheet);
+  for (const [name, value] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-labelledby', 'info-title']]) if (sheet) dlg.setAttribute(name, value); else dlg.removeAttribute(name);
+  dlg.innerHTML = html; if (!dlg.open) dlg.show(); screen.inert = voiceEl.inert = true; icons(); }
 dlg.addEventListener('close', () => { if (!dlg.open) screen.inert = voiceEl.inert = false; });
 let phone = '';
 function stampDialog() {
@@ -665,13 +725,8 @@ const A = {
   menu: () => { if (S.screen === 'opt') trackEvent('product_detail_closed', { product_id: S.opt.pid }, { inputMethod: 'touch' }); else if (S.screen === 'review') trackEvent('continue_shopping_selected', {}, { inputMethod: 'touch' }); S.opt = null; show('menu', 'touch'); },
   temp: (v) => { S.opt.temp = v; syncOpt(); trackEvent('temperature_selected', { product_id: S.opt.pid, temperature: v }, { inputMethod: 'touch' }); },
   option: (v, el) => { const previous = S.opt.opts[el.dataset.g]; if (+v) S.opt.opts[el.dataset.g] = +v; else delete S.opt.opts[el.dataset.g]; syncOpt(); trackEvent(previous == null ? 'option_selected' : 'option_changed', { product_id: S.opt.pid, option_type: el.dataset.g, option_value: v, previous_option_value: previous == null ? undefined : String(previous) }, { inputMethod: 'touch' }); },
-  more: (_, el) => {
-    const opened = $('#more').hidden;
-    $('#more').hidden = !opened;
-    el.setAttribute('aria-expanded', opened);
-    el.innerHTML = `<span>${opened ? '접기' : '상품 정보 보기'}</span>${icon(opened ? 'chevron-up' : 'chevron-down')}`;
-    icons();
-  },
+  more: () => infoSheet(),
+  closeInfo: () => closeInfo(),
   qty: (v) => { const previous = S.opt.qty; S.opt.qty = Math.max(1, Math.min(9, S.opt.qty + +v)); syncOpt(); trackEvent('quantity_changed', { product_id: S.opt.pid, previous_quantity: previous, quantity: S.opt.qty }, { inputMethod: 'touch' }); },
   add: () => {
     if (P[S.opt.pid].temps.length && !S.opt.temp) {
@@ -682,7 +737,7 @@ const A = {
     if (S.opt.editId) return saveEdit();
     const talking = !!S.voice; add(S.opt); if (talking) added();
   },
-  askClear: () => { trackEvent('cart_clear_requested', cartMetrics(S.items, total()), { inputMethod: 'touch' }); open('<h2 class="cart-modal">담은 메뉴를 모두 삭제할까요?</h2><p>장바구니에 담은 메뉴가 모두 삭제돼요.</p><div class="pair"><button class="btn btn-secondary" data-a="close" autofocus>취소</button><button class="btn btn-destructive" data-a="clear">전체 삭제</button></div>', 'cart-clear'); },
+  askClear: () => { trackEvent('cart_clear_requested', cartMetrics(S.items, total()), { inputMethod: 'touch' }); open('<h2 class="cart-modal">장바구니를 비울까요?</h2><p>담아 둔 메뉴가 모두 삭제돼요.</p><div class="pair"><button class="btn btn-secondary" data-a="close" autofocus>계속 주문하기</button><button class="btn btn-destructive" data-a="clear">전체 삭제</button></div>', 'cart-clear'); },
   clear: () => { const before = cartMetrics(S.items, total()); S.items = []; S.key = ''; S.attempt = 0; dialogKind = ''; dlg.close(); syncCart(); trackEvent('cart_cleared', before, { inputMethod: 'touch' }); },
   review: () => { if (S.items.length) nav('review', 'touch'); },
   rowQty: (v, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); const previous = i.qty; i.qty = Math.max(1, Math.min(9, i.qty + +v)); S.key = ''; S.attempt = 0; syncReview(true); trackEvent('cart_quantity_changed', { ...cartMetrics(S.items, total()), product_id: i.pid, previous_quantity: previous, quantity: i.qty }, { inputMethod: 'touch' }); },
