@@ -59,3 +59,10 @@
 **분석 이벤트 대응** (기존 이름 유지): `home_view`=`start_screen_viewed`, `home_category_selected`=`category_selected`, `promotion_impression`=`view_promotion`, `promotion_selected`=`select_promotion`, `quick_order_selected`=`quick_menu_selected`, `product_view`=`product_detail_viewed`, `mock_payment_completed`=`payment_succeeded`, `motion_setting_changed`=`accessibility_enabled`(+`motion_enabled`). `entry_source`는 `home_category`·`home_promotion`·`home_quick_menu`·`menu_quick_menu`·`category`·`voice`를 그대로 씁니다(요청의 `orbit_category`·`promotion`·`quick_order`·`menu_list`에 해당). `promotion_changed`·`paused`·`resumed`는 버튼이 없어져 더 발생하지 않습니다.
 
 **미확인:** 실기기에서 회전 중 누르기, 90초 속도, 연노랑 선택 상태의 구분(색 대비가 낮아 테두리·굵기에 의존).
+
+## 모션·인터랙션 (2026-12-01)
+
+- 중앙 프로모션에서 가격을 뺐습니다. 가격은 상품 상세에서 확인합니다. v4.0 요청서의 "상품 가격" 항목보다 이후 지시를 따랐습니다.
+- 누름: 버튼이 살짝 줄고 누른 자리에 물결. 홈: 원 순차 등장, 중앙 상품 둥실, 누른 원의 그림 흔들. 메뉴: 카드 순차 등장. 상세·장바구니: 선택 항목과 금액·수량이 튐. 완료: 색종이.
+- `화면 움직임 줄이기`와 OS의 움직임 줄이기 설정에서는 꺼집니다.
+- 미확인: 실기기 성능, 고령·저숙련 고객에게 움직임이 방해되는지(사용성 테스트 필요).

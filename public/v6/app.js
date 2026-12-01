@@ -213,7 +213,8 @@ const VIEWS = {
       <p class="notice">모의 결제예요. 실제로 결제되지 않아요.</p></section>`;
   },
   done() {
-    return `<section class="scr done" aria-label="주문 완료">
+    const confetti = Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 137) % 1060}px;animation-delay:${(i % 7) * 90}ms;background:${['#171717', '#fff', '#EBC900'][i % 3]};rotate:${(i * 47) % 360}deg"></i>`).join('');
+    return `<section class="scr done" aria-label="주문 완료"><div class="confetti" aria-hidden="true">${confetti}</div>
       <div class="check"><svg width="86" height="86" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
       <h1>주문이 접수됐어요</h1><p>주문번호</p><div class="num">A-${orderNo}</div>
       <div class="summary">${S.items.map((i) => `<div><span>${itemName(i)}</span><b>${i.qty}개</b></div>`).join('')}<hr><div><span>${S.type} · ${S.method.name}</span><b>${won(total())}</b></div></div>
@@ -236,6 +237,12 @@ function rows(enter) {
 }
 
 /* ---------- 부분 갱신: DOM을 유지해야 CSS 전환이 이어진다 ---------- */
+const still = () => home.calm || calmOS;
+function setBump(el, text) {
+  const changed = el.textContent && el.textContent !== text;
+  el.textContent = text;
+  if (changed && !still()) el.animate([{ scale: 1 }, { scale: 1.14 }, { scale: 1 }], { duration: 320, easing: 'ease-out' });
+}
 function card(p, section = 'category') {
   const t = dtemp(p);
   return `<button class="card" data-a="open" data-v="${p.id}" data-sec="${section}" ${p.soldOut ? 'disabled' : ''}><span class="shot-bg">${pic(p, t)}</span>${p.badge ? `<span class="badge">${p.badge}</span>` : ''}<b>${p.name}</b><strong>${p.soldOut ? '품절' : won(unit(p.id, t))}</strong></button>`;
@@ -268,9 +275,9 @@ function syncCart() {
   const kinds = [...new Map(S.items.map((i) => [i.pid, i])).values()]; // 상품 종류 (온도·옵션이 달라도 1종)
   const name = kinds.length && P[kinds[0].pid].name;
   const text = !n ? '아직 담은 메뉴가 없어요.' : kinds.length > 1 ? `${name} 외 ${kinds.length - 1}종` : `${name} ${n}개`;
-  $('.cart .count').textContent = `${n}개`;
+  setBump($('.cart .count'), `${n}개`);
   $('.cart .products').innerHTML = `${n ? `<span class="thumb-img">${pic(P[kinds[0].pid], kinds[0].temp)}</span>` : ''}<p>${text}</p>`;
-  $('.cart .amount strong').textContent = won(total());
+  setBump($('.cart .amount strong'), won(total()));
   $('.cart .btn-primary').disabled = !n;
   $('.cart .btn-destructive').style.visibility = n ? 'visible' : 'hidden'; // 자리를 유지해 레이아웃이 움직이지 않게
 }
@@ -283,12 +290,12 @@ function syncOpt() {
   $$('.temp button').forEach((b) => b.setAttribute('aria-checked', b.dataset.v === o.temp));
   $$('.group[data-only]').forEach((g) => { g.hidden = g.dataset.only !== o.temp; });
   $$('[data-a=option]').forEach((b) => b.setAttribute('aria-checked', (o.opts[b.dataset.g] || 0) === +b.dataset.v));
-  $('.sheet .stepper output').textContent = o.qty;
+  setBump($('.sheet .stepper output'), String(o.qty));
   $('[data-a=qty][data-v="-1"]').disabled = o.qty <= 1;
   $('[data-a=qty][data-v="1"]').disabled = o.qty >= 9;
   if (o.temp) $('.cta-bar .hint').textContent = '';
   $('.cta-bar .picked').textContent = [o.temp, ...chosen(o.pid, o.opts).map(({ group, choice }) => (group.id === 'ice' ? `얼음 ${choice.label}` : choice.label)), `${o.qty}${p.kind === 'd' ? '잔' : '개'}`].filter(Boolean).join(' · ');
-  $('.cta-bar .sum strong').textContent = won(unit(o.pid, o.temp, o.opts) * o.qty);
+  setBump($('.cta-bar .sum strong'), won(unit(o.pid, o.temp, o.opts) * o.qty));
   $('#addBtn').textContent = o.editId ? '수정 완료' : '장바구니 담기';
   // 영양 정보는 확인된 값만 보여준다
   const info = p.info[temp] || p.info.one || Object.values(p.info)[0];
@@ -337,7 +344,7 @@ function drawPromo() {
   if (!promos.length) { c.innerHTML = '<b>메뉴를 골라 주세요</b>'; return; }
   const x = promos[home.i], p = P[x.productId], t = dtemp(p);
   c.dataset.v = p.id;
-  c.innerHTML = `<span class="slide" style="animation-duration:${PROMO.transitionMs}ms"><span class="badge">${x.label}</span>${pic(p, t)}<b>${p.name}</b><strong>${won(unit(p.id, t))}</strong><span class="cta">메뉴 보기 ›</span></span>`;
+  c.innerHTML = `<span class="slide" style="animation-duration:${PROMO.transitionMs}ms"><span class="badge">${x.label}</span>${pic(p, t)}<b>${p.name}</b><span class="cta">메뉴 보기 ›</span></span>`;
   home.elapsed = 0;
   // 1초 이상 보였을 때만 노출로 센다. 홈 방문당 프로모션마다 한 번 (빈 화면에서 도는 동안 부풀지 않게)
   const at = home.i;
@@ -669,6 +676,14 @@ function armIdle() {
 }
 // 홈에서 누르고 있는 동안에는 전환하지 않고, 누른 순간의 상품을 기억한다
 let down = null, lastStep = 0;
+stage.addEventListener('pointerdown', (e) => {
+  if (still() || !e.target.closest('button:not(:disabled)')) return;
+  const r = stage.getBoundingClientRect(), k = r.width / 1080, dot = document.createElement('i');
+  dot.className = 'ripple';
+  dot.style.cssText = `left:${(e.clientX - r.left) / k}px;top:${(e.clientY - r.top) / k}px`;
+  fx.append(dot);
+  setTimeout(() => dot.remove(), 600);
+});
 stage.addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY };
   if (S.screen !== 'start') return;

@@ -57,15 +57,15 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 /* 위치만 시계 방향으로 돌고, 원 안의 글자·그림은 같은 속도로 거꾸로 돌려 바로 세운다 */
 .orbit{position:absolute;inset:0;pointer-events:none;animation:spin var(--orbit) linear infinite}
 .node{pointer-events:auto;animation:spin var(--orbit) linear infinite reverse}
-.ring-area.stopped .orbit,.ring-area.stopped .node{animation-play-state:paused}
+.ring-area.stopped .orbit{animation-play-state:paused}
+.ring-area.stopped .node{animation-play-state:paused,running}
 .node{position:absolute;width:190px;height:190px;border-radius:50%;background:var(--white);flex-direction:column;gap:0;font-size:30px;line-height:40px;font-weight:700}
 .node img{width:120px;height:120px}
 .node:active{background:var(--pressed)}
 .center{position:absolute;left:225px;top:225px;width:450px;height:450px;border-radius:50%;background:var(--white);padding:0}
 .center .slide{display:flex;flex-direction:column;align-items:center;gap:0;animation:fadeIn ease both}
-.center img{width:180px;height:180px;margin-bottom:16px}
+.center img{width:210px;height:210px;margin-bottom:16px}
 .center b{display:flex;align-items:center;justify-content:center;width:330px;height:80px;font-size:30px;line-height:40px;font-weight:600;text-align:center}
-.center strong{font-size:38px;line-height:48px;font-weight:700}
 .center .cta{font-size:28px;line-height:40px;font-weight:700;text-decoration:underline;text-underline-offset:8px}
 .center:active{background:var(--gray-5)}
 .quick{flex:none;margin:56px 40px 24px;padding:24px;background:var(--white);border-radius:var(--r-md)}
@@ -298,6 +298,35 @@ dialog .pair .btn{flex:1;height:112px}
 .keys button{height:96px;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--border);font-size:32px;font-weight:500}
 .keys button:active{background:var(--gray-5)}
 
+/* ---------- 모션·인터랙션 ---------- 회전(transform)과 겹치지 않게 scale·translate 속성만 쓴다.
+   '화면 움직임 줄이기'와 prefers-reduced-motion은 위 규칙으로 모두 한 번에 끝난다. */
+button:not(:disabled){transition:scale 160ms cubic-bezier(.34,1.8,.64,1)}
+button:not(:disabled):active{scale:.95}
+.ripple{position:absolute;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;border:6px solid var(--black);animation:ripple 520ms ease-out both}
+/* 홈: 원들이 차례로 튀어나오고, 중앙 상품은 둥실 떠 있다 */
+.node{animation:spin var(--orbit) linear infinite reverse,pop 520ms cubic-bezier(.34,1.6,.64,1) backwards}
+.node:nth-child(2){animation-delay:0s,60ms}.node:nth-child(3){animation-delay:0s,120ms}.node:nth-child(4){animation-delay:0s,180ms}.node:nth-child(5){animation-delay:0s,240ms}.node:nth-child(6){animation-delay:0s,300ms}.node:nth-child(7){animation-delay:0s,360ms}.node:nth-child(8){animation-delay:0s,420ms}
+.node img,.quick img{transition:scale 200ms cubic-bezier(.34,2,.64,1),rotate 200ms ease}
+.node:active img,.quick button:active img{scale:1.18;rotate:-8deg}
+.center .badge{animation:riseSoft 360ms ease backwards}
+.center img{animation:pop 520ms cubic-bezier(.34,1.6,.64,1) backwards,float 3.2s ease-in-out 520ms infinite}
+.center b{animation:riseSoft 360ms 100ms ease backwards}
+.center .cta{animation:riseSoft 360ms 180ms ease backwards}
+.quick button{animation:riseSoft 420ms ease backwards}
+.quick button:nth-child(2){animation-delay:90ms}.quick button:nth-child(3){animation-delay:180ms}
+/* 메뉴: 카드가 순서대로 올라온다 */
+.card{animation:riseSoft 360ms ease backwards}
+.card:nth-child(3n+2){animation-delay:60ms}.card:nth-child(3n){animation-delay:120ms}
+/* 선택한 옵션·카테고리는 통 튄다 */
+.picks button[aria-checked=true],.rail button[aria-selected=true],.subs button[aria-selected=true],.tiles2 button[aria-checked=true]{animation:select 320ms cubic-bezier(.34,1.8,.64,1)}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.confetti i{position:absolute;top:-40px;width:18px;height:30px;border-radius:4px;animation:confetti 2.2s cubic-bezier(.3,.6,.6,1) both}
+@keyframes ripple{from{scale:.2;opacity:.35}to{scale:1;opacity:0}}
+@keyframes pop{from{scale:.4;opacity:0}to{scale:1;opacity:1}}
+@keyframes riseSoft{from{opacity:0;translate:0 24px}to{opacity:1;translate:0 0}}
+@keyframes float{50%{translate:0 -10px}}
+@keyframes select{0%{scale:.94}60%{scale:1.04}100%{scale:1}}
+@keyframes confetti{from{translate:0 0;opacity:1}to{translate:60px 1500px;transform:rotate(540deg);opacity:0}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes ringOut{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.5);opacity:0}}
