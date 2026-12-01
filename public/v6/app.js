@@ -24,8 +24,8 @@ const SUBS = [
   tagged(['베이커리', 'c6:베이커리'], ['디저트', 'c6:디저트'], ['간식', 'c6:샌드위치·간식']),
   tagged(['굿즈', 'c7:굿즈'], ['콜라보', 'c7:콜라보 상품']),
 ];
-const PAGE_SIZE = 6; // 3열 × 2행
-const VOICE_PAGE_SIZE = 3; // 음성 안내가 아래 줄 자리를 쓰는 동안에는 한 줄만
+const PAGE_SIZE = 8; // 4열 × 2행
+const VOICE_PAGE_SIZE = 4; // 음성 안내가 아래 줄 자리를 쓰는 동안에는 한 줄만
 // 홈 카테고리 대표 이미지(CATS 순서)와 시계 방향 배치 순서(11시부터)
 const CAT_IMG = ['d005', 'd107', 'd100', 'd052', 'd129', 'd156', 'f036', 'g029'];
 const CAT_RING = [2, 3, 4, 5, 6, 7, 1, 0];
@@ -99,7 +99,7 @@ const helpBtn = () => `<button class="btn btn-text" data-a="help">${icon('circle
 const NAV = { home: ['home', 'house', '처음으로'], menu: ['menu', 'chevron-left', '메뉴로'], edit: ['cancelEdit', 'chevron-left', '주문서로'], review: ['home', 'house', '처음으로'], pay: ['review', 'chevron-left', '주문서로'] };
 const header = (back = 'home') => {
   const [act, ic, label] = NAV[back];
-  return `<header class="hdr"><button class="btn btn-text" data-a="${act}">${icon(ic)}${label}</button>${logo}<div class="hdr-right">${helpBtn()}${back === 'home' || back === 'menu' ? voiceBtn() : ''}</div></header>`;
+  return `<header class="hdr"><button class="btn btn-text" data-a="${act}">${icon(ic)}${label}</button>${logo}<div class="hdr-right">${back === 'home' ? '' : helpBtn()}${back === 'home' || back === 'menu' ? voiceBtn() : ''}</div></header>`;
 };
 const steps = (cur) => `<ol class="steps">${['메뉴 선택', '주문 확인', '할인·결제', '주문 완료']
   .map((n, i) => `<li class="${i < cur ? 'past' : i === cur ? 'now' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${i < cur ? '✓ ' : ''}${n}</li>`).join('')}</ol>`;
@@ -137,7 +137,6 @@ const VIEWS = {
       <div class="ring-area" style="--orbit:${ORBIT_SECONDS}s">
         <button class="center" data-a="promo" ${promos.length ? '' : 'disabled'}></button>
         <div class="orbit">${nodes}</div>
-        <button class="btn btn-secondary motion" data-a="motion"></button>
       </div>
       ${quick.length ? `<div class="quick"><h2>대표 커피 바로가기</h2><div>${quick.map((p) => `<button data-a="quick" data-v="${p.id}" ${p.soldOut ? 'disabled' : ''}>${badgeOf(p) === 'BEST' ? badge(p) : ''}${pic(p, 'ICE')}<b>${p.name}</b><strong>${p.soldOut ? '품절' : fromPrice(p)}</strong></button>`).join('')}</div></div>` : ''}
       <button class="btn-voice voice-cta" data-a="startVoice"><span class="mic">${icon('mic')}</span><span class="txt"><b>음성으로 주문하기</b><small>“아이스 아메리카노 두 잔 주세요”</small></span>${icon('audio-lines')}</button>
@@ -413,13 +412,8 @@ function drawPromo() {
 }
 const promoBlocked = () => home.paused || home.holding || dlg.open || document.hidden || !!$('.ring-area :focus-visible');
 // 회전은 조작이 시작되면 멈추고, 홈에 다시 들어올 때만 다시 돈다
-function drawMotion() {
-  const b = $('.motion'), off = home.orbitOff && home.paused;
-  if (b && b.dataset.off !== String(off)) { b.dataset.off = off; b.innerHTML = `${icon(off ? 'play' : 'pause')}${off ? '움직임 켜기' : '움직임 끄기'}`; icons(); }
-}
 function syncOrbit() {
-  drawMotion();
-  if ($('.ring-area :focus-visible:not(.motion)')) home.touched = true;
+  if ($('.ring-area :focus-visible')) home.touched = true;
   $('.ring-area')?.classList.toggle('stopped', home.touched || home.orbitOff || dlg.open || document.hidden);
 }
 function startHome() {
@@ -624,7 +618,6 @@ function motionToggled(kind, on) {
 }
 function motionChanged(kind, on) { motionToggled(kind, on); a11yDialog(); }
 const A = {
-  motion: () => { const off = !(home.orbitOff && home.paused); home.orbitOff = home.paused = off; if (!off) home.touched = false; motionToggled('motion_stop', off); },
   promo: () => {
     // 누르기 시작할 때 보이던 상품으로 이동한다
     const i = home.held ?? home.i, x = promos[i];
@@ -756,7 +749,7 @@ stage.addEventListener('pointerdown', (e) => {
 stage.addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY };
   if (S.screen !== 'start') return;
-  if (!e.target.closest('[data-a=motion]')) { home.touched = true; syncOrbit(); }
+  home.touched = true; syncOrbit();
   home.holding = true; home.held = e.target.closest('[data-a=promo]') ? home.i : null;
 });
 stage.addEventListener('focusin', () => { if (S.screen === 'start') syncOrbit(); });

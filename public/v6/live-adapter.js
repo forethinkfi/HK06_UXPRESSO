@@ -75,7 +75,7 @@ export function createLive(app) {
       const subIndex = wanted ? Math.max(0, app.SUBS_OF(cat).indexOf(wanted)) : 0;
       app.selCat(cat, 'voice', subIndex);
       const out = { shownCategory: CATS[cat], screenCount: app.visibleCount() };
-      if (matches) Object.assign(out, { matchCount: matches.length, matches: matches.slice(0, 10).map((p) => ({ id: p.id, name: p.name, price: basePrice(p), temperatures: p.temps })), note: 'The screen shows one page of up to 6 items. Matches are listed here only: name them aloud, then offer open_menu_detail or add_to_cart.' });
+      if (matches) Object.assign(out, { matchCount: matches.length, matches: matches.slice(0, 10).map((p) => ({ id: p.id, name: p.name, price: basePrice(p), temperatures: p.temps })), note: 'The screen shows one page of up to 8 items. Matches are listed here only: name them aloud, then offer open_menu_detail or add_to_cart.' });
       if ((a.tags && a.tags.length) || (a.sub && a.sub !== 'all' && !subIndex)) out.unsupportedFilters = 'taste tags and HOT/ICE sub-filters are not shown on this screen';
       return ok(out);
     }

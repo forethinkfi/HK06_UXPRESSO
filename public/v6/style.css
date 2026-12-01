@@ -52,7 +52,7 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 
 /* 01 start: 제목 → 원형 카테고리 → 대표 커피 → 음성 → 하단 */
 .start{background:var(--yellow);justify-content:flex-start}
-.headline{flex:none;text-align:center;margin-top:32px}
+.headline{flex:none;text-align:center;margin-top:auto}
 .headline h1{font-size:56px;line-height:72px}
 .headline h1 span{display:inline-block;background:var(--black);color:var(--yellow);padding:0 24px 8px;border-radius:var(--r-sm)}
 .headline p{font-size:28px;line-height:40px;font-weight:500;margin-top:24px}
@@ -64,7 +64,6 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 .node img{width:88px;height:100px;flex:none}
 .node:active{background:var(--gray-5)}
 .ring-area.stopped .orbit,.ring-area.stopped .node{animation-play-state:paused}
-.motion{position:absolute;right:-60px;bottom:0;height:72px;padding:0 20px;font-size:26px;z-index:4}
 .center{position:absolute;left:220px;top:220px;width:440px;height:440px;border-radius:50%;background:var(--white);padding:0}
 .center .slide{display:flex;flex-direction:column;align-items:center;animation:fadeIn ease both}
 .badge-slot{height:36px;margin-bottom:16px}
@@ -124,16 +123,16 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 .pager .btn:disabled{background:var(--gray-5);color:var(--gray-60);box-shadow:inset 0 0 0 1px var(--gray-10)}
 .pager p{font-size:30px;color:var(--gray-70)}
 .pager p b{color:var(--black)}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 24px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 16px}
 /* subgrid: 같은 줄의 상품명 시작과 가격 위치를 맞추고, 긴 이름은 줄 전체를 늘린다 */
 .card{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;align-items:start;justify-items:stretch;position:relative;text-align:left;animation:fadeIn 320ms ease both}
 .card:active{background:var(--gray-5)}
 .card .shot-bg{display:block;background:var(--gray-5);border-radius:var(--r-sm);overflow:hidden}
-.card img{width:100%;aspect-ratio:5/4}
+.card img{width:100%;aspect-ratio:1}
 .card .badge{position:absolute;left:12px;top:12px}
-.card b{font-size:30px;line-height:40px;font-weight:600;min-height:80px;margin-top:16px;overflow-wrap:anywhere}
-.card strong{font-size:32px;line-height:42px;font-weight:700;margin-top:8px}
-.card .img-fallback{aspect-ratio:5/4}
+.card b{font-size:28px;line-height:36px;font-weight:600;min-height:72px;margin-top:16px;overflow-wrap:anywhere}
+.card strong{font-size:30px;line-height:40px;font-weight:700;margin-top:8px}
+.card .img-fallback{aspect-ratio:1}
 .load-fail{padding:800px 40px;text-align:center;font-size:36px;line-height:52px}
 .empty{padding:200px 0;text-align:center;font-size:28px;line-height:40px;color:var(--gray-70)}
 .cart{flex:none;margin-top:auto;border-top:1px solid var(--gray-10);background:var(--white);position:relative}
