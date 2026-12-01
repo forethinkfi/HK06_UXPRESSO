@@ -68,11 +68,12 @@ const itemName = (i) => {
 const logo = '<img class="logo" src="logo.svg" alt="메가MGC커피">';
 const voiceBtn = () => `<button class="btn ${S.voice ? 'btn-secondary' : 'btn-voice'}" data-a="voice" id="vbtn">${icon('mic')}${S.voice ? '음성 종료' : '음성 주문'}</button>`;
 const helpBtn = () => `<button class="btn btn-text" data-a="help">${icon('circle-help')}도움말</button>`;
-// 'edit'는 주문서에서 옵션을 고치는 중이라 음성 주문을 두지 않는다
-const header = (back = 'home') => `<header class="hdr">${back === 'home'
-  ? `<button class="btn btn-text" data-a="home">${icon('house')}처음으로</button>`
-  : back === 'edit' ? `<button class="btn btn-text" data-a="cancelEdit">${icon('chevron-left')}주문서로</button>`
-    : `<button class="btn btn-text" data-a="menu">${icon('chevron-left')}메뉴로</button>`}${logo}<div class="hdr-right">${helpBtn()}${back === 'edit' ? '' : voiceBtn()}</div></header>`;
+// 모든 주문 화면 공통: 왼쪽 이동, 가운데 로고, 오른쪽 도움말. 음성은 메뉴와 상품 화면에만 둔다
+const NAV = { home: ['home', 'house', '처음으로'], menu: ['menu', 'chevron-left', '메뉴로'], edit: ['cancelEdit', 'chevron-left', '주문서로'], review: ['home', 'house', '처음으로'], pay: ['review', 'chevron-left', '주문서로'] };
+const header = (back = 'home') => {
+  const [act, ic, label] = NAV[back];
+  return `<header class="hdr"><button class="btn btn-text" data-a="${act}">${icon(ic)}${label}</button>${logo}<div class="hdr-right">${helpBtn()}${back === 'home' || back === 'menu' ? voiceBtn() : ''}</div></header>`;
+};
 const steps = (cur) => `<ol class="steps">${['메뉴 선택', '주문 확인', '할인·적립', '결제', '주문 완료']
   .map((n, i) => `<li class="${i < cur ? 'past' : i === cur ? 'now' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${i < cur ? '✓ ' : ''}${n}</li>`).join('')}</ol>`;
 const cupPath = 'M18 14h84l-10 108q-1 10-11 10H39q-10 0-11-10z';
@@ -85,7 +86,9 @@ const LOGOS = { cjgift: 'pay/cjgift.png', cjone: 'pay/cjone.png', daangn: 'pay/d
 const WHITE_LOGOS = ['cjone', 'uju']; // 흰색 로고는 색을 바꾸지 않고 검은 바탕에 올린다
 const PAY_ICONS = { card: 'credit-card', appcard: 'qr-code', mobilegift: 'gift', cjgift: 'gift', cash: 'banknote', mpoint: 'coins', stamp: 'stamp', kt: 'ticket-percent', tmem: 'ticket-percent', cjone: 'coins', kia: 'ticket-percent', uju: 'ticket-percent' };
 const PAY_LABEL = { card: ['카드 결제', '삼성페이'], appcard: ['앱카드', 'QR·바코드'], mobilegift: ['모바일 상품권', '교환권·금액권'] };
-const mark = (id) => `<span class="mark${LOGOS[id] ? ' has-logo' : ''}${WHITE_LOGOS.includes(id) ? ' dark' : ''}">${LOGOS[id] ? `<img src="${LOGOS[id]}" alt="">` : icon(PAY_ICONS[id] || 'smartphone')}</span>`;
+// 로고마다 비율이 달라 눈에 보이는 크기를 맞춘 표시 크기 [너비, 높이]. 원본은 변형하지 않는다(비율 유지)
+const LOGO_SIZE = { kakao: [116, 48], naver: [120, 40], payco: [128, 30], zero: [124, 28], paybook: [132, 31], hana: [56, 56], kbpay: [56, 56], sol: [56, 56], daangn: [101, 46], mpoint: [56, 56], cjgift: [144, 27], megacoupon: [140, 36], prepaid: [140, 36], kt: [124, 20], tmem: [128, 20], cjone: [110, 30], kia: [150, 14], uju: [98, 36] };
+const mark = (id) => `<span class="mark${LOGOS[id] ? ' has-logo' : ''}${WHITE_LOGOS.includes(id) ? ' dark' : ''}">${LOGOS[id] ? `<img src="${LOGOS[id]}" alt="" width="${LOGO_SIZE[id][0]}" height="${LOGO_SIZE[id][1]}">` : icon(PAY_ICONS[id] || 'smartphone')}</span>`;
 
 // 샷 수를 보조하는 컵 그림 (수량은 글자로도 적는다)
 const SHOT_CUP = 'M8 8h44l-5 56q-.5 6-6 6H19q-5.5 0-6-6z';
@@ -155,8 +158,7 @@ const VIEWS = {
       <div class="cta-bar"><p class="hint" role="alert"></p><button class="btn btn-primary cta" data-a="add" id="addBtn"></button></div></section>`;
   },
   review() {
-    return `<section class="scr" aria-label="주문 확인">${steps(1)}
-      <div class="bar-top">${helpBtn()}<button class="btn btn-text" data-a="home">${icon('house')}처음으로</button></div>
+    return `<section class="scr" aria-label="주문 확인">${header('review')}${steps(1)}
       <div class="title"><h1>주문 내역을 확인해 주세요.</h1><p class="cap">메뉴와 수량이 맞는지 확인해 주세요.</p></div>
       <div class="rows">${rows(true)}</div>
       <div class="where"><h2>어디에서 드시나요?</h2><div class="tiles2" role="radiogroup" aria-label="식사 방법">
@@ -169,11 +171,10 @@ const VIEWS = {
     const tile = (id, cls = '') => {
       const m = by[id];
       if (!m) return '';
-      return `<button class="tile ${cls}" data-a="pay" data-v="${id}" ${m.supported ? '' : 'disabled'}>${mark(id)}<span>${PAY_LABEL[id]?.[0] || m.name}</span>${PAY_LABEL[id]?.[1] ? `<small>${PAY_LABEL[id][1]}</small>` : ''}${m.supported ? '' : '<small>현재 사용할 수 없어요</small>'}</button>`;
+      return `<button class="tile ${cls}" data-a="pay" data-v="${id}" ${m.supported ? '' : 'disabled'}>${mark(id)}<span>${PAY_LABEL[id]?.[0] || m.name}</span>${PAY_LABEL[id]?.[1] ? `<small>${PAY_LABEL[id][1]}</small>` : ''}${m.supported ? '' : '<small>지금은 사용 불가</small>'}</button>`;
     };
-    const off = (id, name) => `<button class="tile" disabled>${mark(id)}<span>${name}</span><small>이 시연에서는<br>사용할 수 없어요</small></button>`;
-    return `<section class="scr" aria-label="할인과 결제">${steps(2)}
-      <div class="bar-top"><button class="btn btn-secondary" data-a="review">${icon('chevron-left')}주문서로</button><span class="cap">${S.type}</span>${helpBtn()}</div>
+    const off = (id, name) => `<button class="tile" disabled>${mark(id)}<span>${name}</span><small>시연에서 사용 불가</small></button>`;
+    return `<section class="scr" aria-label="할인과 결제">${header('pay')}${steps(2)}
       <div class="pay-list">
         <div class="step-title"><h2>할인·적립 혜택이 있나요?</h2><span class="badge opt">선택</span></div>
         <p class="cap">해당하는 혜택이 없다면 아래에서 바로 결제할 수 있어요.</p>
@@ -191,7 +192,7 @@ const VIEWS = {
         <div class="methods">${['mobilegift', 'prepaid', 'cjgift'].map((id) => tile(id)).join('')}${off('mpoint', '현대 M포인트')}${tile('cash')}</div>
         ${methods.length ? '' : '<p class="empty">결제 수단을 불러오지 못했어요.<br>직원에게 알려 주세요.</p>'}
       </div>
-      <div class="paybar"><div><span>주문금액</span><b>${won(total())}</b></div><div><span>결제할 금액</span><strong>${won(total())}</strong></div></div></section>`;
+      <div class="paybar"><div><span>주문금액 · ${S.type}</span><b>${won(total())}</b></div><div><span>결제할 금액</span><strong>${won(total())}</strong></div></div></section>`;
   },
   proc() {
     return `<section class="scr proc" aria-label="결제 처리" aria-live="polite">
@@ -219,9 +220,9 @@ function rows(enter) {
     const p = P[i.pid];
     const opts = chosen(i.pid, i.opts).map(({ group, choice }) => `<p class="opt-line">${group.id === 'ice' ? `얼음 ${choice.label}` : choice.label}${choice.price ? ` +${won(choice.price)}` : ''}</p>`).join('');
     return `<div class="item ${enter ? 'enter' : ''}" style="animation-delay:${100 + n * 80}ms">${pic(p, i.temp)}
-    <div class="info"><b>${p.name}</b>${i.temp ? `<p class="temp-line">${i.temp} · ${TEMP_KR[i.temp]}</p>` : ''}${opts}
-      <div class="amount-row"><div class="stepper"><button class="icon-btn" data-a="rowQty" data-v="-1" data-id="${i.id}" aria-label="수량 줄이기" ${i.qty <= 1 ? 'disabled' : ''}>${icon('minus')}</button><output>${i.qty}</output><button class="icon-btn" data-a="rowQty" data-v="1" data-id="${i.id}" aria-label="수량 늘리기" ${i.qty >= 9 ? 'disabled' : ''}>${icon('plus')}</button></div><strong>${won(i.unit * i.qty)}</strong></div>
-      <div class="item-actions">${p.temps.length > 1 || p.options.length ? `<button class="btn btn-secondary" data-a="editItem" data-id="${i.id}" aria-label="${itemName(i)} 옵션 수정">옵션 수정</button>` : ''}<button class="btn btn-destructive" data-a="del" data-id="${i.id}" aria-label="${itemName(i)} 삭제">삭제</button></div></div></div>`;
+    <div class="info"><div class="item-head"><b>${p.name}</b><strong>${won(i.unit * i.qty)}</strong></div>${i.temp ? `<p class="temp-line">${i.temp} · ${TEMP_KR[i.temp]}</p>` : ''}${opts}
+      <div class="item-foot"><div class="stepper"><button class="icon-btn" data-a="rowQty" data-v="-1" data-id="${i.id}" aria-label="수량 줄이기" ${i.qty <= 1 ? 'disabled' : ''}>${icon('minus')}</button><output>${i.qty}</output><button class="icon-btn" data-a="rowQty" data-v="1" data-id="${i.id}" aria-label="수량 늘리기" ${i.qty >= 9 ? 'disabled' : ''}>${icon('plus')}</button></div>
+      <div class="item-actions">${p.temps.length > 1 || p.options.length ? `<button class="btn btn-secondary" data-a="editItem" data-id="${i.id}" aria-label="${itemName(i)} 옵션 수정">옵션 수정</button>` : ''}<button class="btn btn-destructive" data-a="del" data-id="${i.id}" aria-label="${itemName(i)} 삭제">삭제</button></div></div></div></div>`;
   }).join('');
 }
 
@@ -299,7 +300,7 @@ function show(name, inputMethod = 'system') {
   if (!['menu', 'opt'].includes(name)) { S.voice = null; live?.stop(); } // 주문 확인부터 마이크를 끈다
   screen.innerHTML = VIEWS[name]();
   if (name === 'menu') syncMenu();
-  if (name === 'opt') syncOpt();
+  if (name === 'opt') { syncOpt(); const p = P[S.opt.pid]; if (!p.temps.length && !p.options.length) $('#more').hidden = false, $('.hero [data-a=more]').remove(); }
   if (name === 'review') syncReview();
   if (name === 'start') startHome();
   if (name === 'done') later(reset, 20000);
@@ -562,7 +563,7 @@ const A = {
   help: () => { trackEvent('help_opened', { help_type: S.screen }, { inputMethod: 'touch' }); open(`<h2>${icon('circle-help')} 도움말</h2><p>${HELP[S.screen]}</p><p>더 도움이 필요하면 직원에게 말씀해 주세요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'help'); },
   editItem: (_, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); S.opt = { pid: i.pid, temp: i.temp, qty: i.qty, opts: { ...i.opts }, editId: i.id }; show('opt', 'touch'); },
   cancelEdit: () => { S.opt = null; show('review', 'touch'); },
-  home: () => (S.items.length ? open('<h2>주문을 끝낼까요?</h2><p>담은 메뉴가 모두 지워져요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button><button class="btn btn-secondary" data-a="reset">주문 종료하기</button></div>', 'order-cancel') : reset()),
+  home: () => (S.items.length ? open('<h2>주문을 끝낼까요?</h2><p>담은 메뉴가 모두 지워져요.</p><div class="pair"><button class="btn btn-secondary" data-a="reset">주문 종료하기</button><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>', 'order-cancel') : reset()),
   reset: () => reset('cancelled'), close: () => {
     if (dialogKind === 'cart-clear') trackEvent('cart_clear_cancelled', cartMetrics(S.items, total()), { inputMethod: 'touch' });
     if (dialogKind === 'idle-warning') trackEvent('session_resumed', { remaining_time_seconds: GRACE_S }, { inputMethod: 'touch' });
