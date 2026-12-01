@@ -29,16 +29,20 @@ const PAGE_SIZE = 8; // 4열 × 2행
 const VOICE_PAGE_SIZE = 4; // 음성 안내가 아래 줄 자리를 쓰는 동안에는 한 줄만
 // 운영 설정: 상품 정보는 menu-data.json을 참조하고 여기에는 id만 둔다 (판매 순위가 아니다)
 const QUICK = { enabled: true, productIds: ['d100', 'd107', 'd103'], maxItems: 3 };
+// 광고 그림은 메가MGC커피 홈페이지 메인 배너를 주소로만 연결한다(2026-12-01 확인, 저장소에 복사하지 않음).
+// 못 불러오면 첫 상품의 사진과 이름으로 대신한다
+const BANNER = 'https://img.mega-mgccoffee.com/megahp/manager/upload/main/';
 const PROMO = {
   enabled: true, intervalMs: 8000, transitionMs: 250, autoPlay: true,
-  // 누르면 productId 상품으로 간다. 여러 상품을 묶은 캠페인은 category(대분류 번호)를 함께 두면 그 목록으로 간다
+  // category·sub: 누르면 가는 목록(대분류·소분류 번호). productIds: 배너에 실린 상품
   items: [
-    { promotionId: 'collab-d005', promotionName: '콜라보 메뉴', productId: 'd005', enabled: true },
-    { promotionId: 'new-d001', promotionName: '신메뉴', productId: 'd001', enabled: true },
-    { promotionId: 'new-d003', promotionName: '신메뉴', productId: 'd003', enabled: true },
+    { promotionId: 'party-new', promotionName: '오늘 MGC네로 초대할게 신메뉴', image: '20261021184121_1792575681532_7VzrQ1XUR2.jpg', category: 0, sub: 0, productIds: ['d001', 'd002', 'd003', 'f001', 'f002'], enabled: true },
+    { promotionId: 'today-latte', promotionName: '오늘 기분 라떼', image: '20260902202656_1788348416411_Wxh4yM4Wdt.jpg', category: 4, sub: 1, productIds: ['d007', 'd008'], enabled: true },
+    { promotionId: 'wish-goods', promotionName: 'WISH UPON A STAR 상품', image: '20260708210826_1783512506914_KxWefImj4k.jpg', category: 7, sub: 0, productIds: ['g008', 'g009'], enabled: true },
   ],
 };
-const promos = PROMO.enabled ? PROMO.items.filter((x) => x.enabled && P[x.productId] && !P[x.productId].soldOut) : [];
+const promos = PROMO.enabled ? PROMO.items.filter((x) => x.enabled && x.productIds.some((id) => P[id] && !P[id].soldOut)) : [];
+promos.forEach((x) => { new Image().src = BANNER + x.image; }); // 전환할 때 빈 화면이 비치지 않게 미리 받는다
 const quick = QUICK.enabled ? QUICK.productIds.map((id) => P[id]).filter(Boolean).slice(0, QUICK.maxItems) : [];
 // 마케팅 배지는 상품당 하나: 운영 지정 → 콜라보 → NEW → BEST
 // BEST는 판매 데이터가 없어 비워 둔다. 팀이 정한 상품 id를 넣으면 표시된다(임의로 고르지 않는다)
@@ -135,7 +139,7 @@ const VIEWS = {
       <div class="entry">
         ${quick.length ? `<div class="quick"><h2>대표 커피 바로 주문</h2><div>${quick.map((p) => `<button data-a="quick" data-v="${p.id}" ${p.soldOut ? 'disabled' : ''}><span class="shot">${pic(p, 'ICE')}${badge(p)}</span><b>${p.name}</b><strong>${p.soldOut ? '품절' : fromPrice(p)}</strong></button>`).join('')}</div></div>` : ''}
         <button class="all-menu" data-a="allMenu">전체 메뉴 보기${icon('chevron-right')}</button>
-        <button class="btn-voice voice-cta" data-a="startVoice"><span class="mic">${icon('mic')}</span><span class="txt"><b>음성으로 주문하기</b><small>“아이스 아메리카노 두 잔 주세요”</small></span>${icon('audio-lines')}</button>
+        <button class="btn-voice voice-cta" data-a="startVoice"><span class="mic">${icon('mic')}</span><span class="txt"><b>음성으로 주문하기</b><small>“아이스 아메리카노 두 잔 주세요”</small></span></button>
       </div>
       <footer class="home-foot"><button class="btn btn-text" data-a="help">${icon('circle-help')}이용 방법</button>
         <p class="notice">UXPRESSO 비공식 프로토타입<br>가격은 시연용</p>
@@ -464,17 +468,20 @@ function show(name, inputMethod = 'system') {
 }
 /* ---------- 홈 프로모션 ---------- */
 const promoParams = () => {
-  const x = promos[home.i], p = P[x.productId];
-  return { promotion_id: x.promotionId, promotion_name: x.promotionName, creative_slot: 'home_hero', badge_type: badgeOf(p) || undefined, carousel_index: home.i + 1, product_id: p.id, screen_name: 'home', items: [{ item_id: p.id, item_name: p.name, price: unit(p.id, dtemp(p)) }] };
+  const x = promos[home.i];
+  return { promotion_id: x.promotionId, promotion_name: x.promotionName, creative_slot: 'home_hero', carousel_index: home.i + 1, screen_name: 'home', items: x.productIds.filter((id) => P[id]).map((id) => ({ item_id: id, item_name: P[id].name, price: unit(id, dtemp(P[id])) })) };
 };
-// 이미지·이름·대상 상품을 한 번에 바꾼다. 가격은 상품 화면에서 확인한다
+// 배너와 대상 목록을 한 번에 바꾼다. 가격은 상품 화면에서 확인한다
 function drawPromo() {
   const c = $('.ad-body');
-  if (!promos.length) { c.innerHTML = '<b>전체 메뉴를 둘러보세요</b><span class="cta">메뉴 보기 ›</span>'; return; }
-  const x = promos[home.i], p = P[x.productId], t = dtemp(p);
-  c.dataset.v = p.id;
-  c.setAttribute('aria-label', `${p.name} 메뉴 보기`);
-  c.innerHTML = `<span class="slide" style="animation-duration:${PROMO.transitionMs}ms"><span class="badge-slot">${badge(p)}</span><b>${p.name}</b>${pic(p, t)}</span><span class="cta">메뉴 보기 ›</span>`;
+  if (!promos.length) { c.innerHTML = '<b class="empty">전체 메뉴를 둘러보세요</b><span class="cta">메뉴 보기 ›</span>'; return; }
+  const x = promos[home.i], p = P[x.productIds.find((id) => P[id])];
+  c.setAttribute('aria-label', `${x.promotionName} 메뉴 보기`);
+  c.innerHTML = `<span class="slide" style="animation-duration:${PROMO.transitionMs}ms">
+      <span class="art"><img class="edge top" src="${BANNER + x.image}" alt=""><img class="front" src="${BANNER + x.image}" alt="" data-name="${x.promotionName}"><img class="edge bottom" src="${BANNER + x.image}" alt=""></span>
+      <span class="fallback">${badge(p)}<b>${x.promotionName}</b>${pic(p, dtemp(p))}</span>
+    </span>`;
+  $('.front', c).addEventListener('error', () => $('.slide', c)?.classList.add('fail'));
   home.elapsed = 0;
   // 1초 이상 보였을 때만 노출로 센다. 홈 방문당 프로모션마다 한 번 (빈 화면에서 도는 동안 부풀지 않게)
   const at = home.i;
@@ -699,8 +706,7 @@ const A = {
     if (!x) return A.allMenu();
     home.i = i;
     trackEvent('select_promotion', promoParams(), { inputMethod: 'touch' });
-    if (x.category == null) return openOpt(x.productId, {}, 'touch', { source: 'home_promotion' });
-    startOrderSession({ inputMethod: 'touch' }); setEntrySource('home_promotion'); selCat(x.category);
+    startOrderSession({ inputMethod: 'touch' }); setEntrySource('home_promotion'); selCat(x.category, 'touch', x.sub);
   },
   // 대상 상품이 모두 빠졌을 때 광고 자리는 전체 메뉴로 간다
   allMenu: () => { startOrderSession({ inputMethod: 'touch' }); setEntrySource('all_menu'); trackEvent('all_menu_selected', { screen_name: 'home' }, { inputMethod: 'touch' }); show('menu', 'touch'); },
