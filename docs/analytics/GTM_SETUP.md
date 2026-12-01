@@ -2,7 +2,18 @@
 
 개인 포크의 연결 대상은 GTM `GTM-NXKKXPMM`과 GA4 측정 ID `G-4WW020Z079`다. 게시된 GTM 버전 2에는 기본 Google 태그와 주문·세션, 메뉴, 장바구니, 결제, 음성 이벤트용 태그가 있다. 각 맞춤 이벤트는 한 그룹에만 속하며, 47개 데이터 영역 변수를 해당 그룹에서 필요한 만큼 매핑한다. Tag Assistant로 로컬 모의 주문과 시간 연장, 별도 주문 취소를 확인했다.
 
-Render에서 이 개인 포크를 배포할 때 서비스 저장소와 브랜치를 확인하고 다음 환경변수를 넣는다.
+### 기존 Render 서비스
+
+대상 서비스 ID는 `srv-dc72e76k1f9s738bdtc0`이다. Settings에서 저장소를 `tmddn718-dev/HK06_UXPRESSO`, 브랜치를 `feat/kiosk-ga4-gtm`으로 설정한다. GitHub에 브랜치를 게시한 후 선택할 수 있다.
+
+| 항목 | 설정 |
+|---|---|
+| Runtime | Node |
+| Root Directory | 저장소 루트 |
+| Build Command | `npm ci && npm run build` |
+| Start Command | `npm start` |
+
+Environment에 아래 변수를 추가한다. Render가 주입하는 `PORT`를 사용하고 기존 `GEMINI_API_KEY` 등 서비스 변수를 유지한다.
 
 ```env
 GTM_ID=GTM-NXKKXPMM
@@ -12,6 +23,8 @@ KIOSK_UI_VERSION=to_be
 ANALYTICS_IS_TEST_ORDER=true
 ANALYTICS_DEBUG=false
 ```
+
+배포가 Live 상태가 되면 서비스 주소의 `/v6/index.html`과 `/analytics-config.js`를 확인한다. 태그 수신은 GA4 DebugView에서 모의 주문으로 확인한다.
 
 새 컨테이너를 구성할 때는 아래 단계를 참고한다.
 
