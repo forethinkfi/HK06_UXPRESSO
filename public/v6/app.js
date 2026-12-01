@@ -126,7 +126,7 @@ const VIEWS = {
       <button class="btn-voice voice-cta" data-a="startVoice"><span class="mic">${icon('mic')}</span><span class="txt"><b>음성으로 주문하기</b><small>“아이스 아메리카노 두 잔 주세요”</small></span>${icon('audio-lines')}</button>
       <footer class="home-foot"><button class="btn btn-text" data-a="help">${icon('circle-help')}이용 방법</button>
         <p class="notice">UXPRESSO 비공식 프로토타입<br>가격은 시연용</p>
-        <button class="btn btn-text" data-a="a11y">${icon('accessibility')}접근성 설정</button></footer>
+        <button class="btn btn-text" data-a="staff">${icon('bell-ring')}직원 호출</button></footer>
     </section>`;
   },
   menu() {
@@ -579,7 +579,9 @@ const A = {
   a11yPause: () => { home.paused = !home.paused; motionChanged('promotion_pause', home.paused); },
   a11yOrbit: () => { home.orbitOff = !home.orbitOff; motionChanged('orbit_stop', home.orbitOff); },
   a11yCalm: () => { home.calm = !home.calm; if (home.calm) home.paused = home.orbitOff = true; stage.classList.toggle('calm', home.calm); motionChanged('reduce_motion', home.calm); },
-  help: () => { trackEvent('help_opened', { help_type: S.screen }, { inputMethod: 'touch' }); open(`<h2>${icon('circle-help')} 도움말</h2><p>${HELP[S.screen]}</p><p>더 도움이 필요하면 직원에게 말씀해 주세요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'help'); },
+  help: () => { trackEvent('help_opened', { help_type: S.screen }, { inputMethod: 'touch' }); open(`<h2>${icon('circle-help')} 도움말</h2><p>${HELP[S.screen]}</p><p>더 도움이 필요하면 직원에게 말씀해 주세요.</p><div class="pair">${S.screen === 'start' ? `<button class="btn btn-secondary" data-a="a11y">${icon('accessibility')}접근성 설정</button>` : ''}<button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'help'); },
+  // 호출 장치가 없는 시연이라 실제로 부르는 것처럼 말하지 않는다
+  staff: () => { trackEvent('help_opened', { help_type: 'staff_call' }, { inputMethod: 'touch' }); open(`<h2>${icon('bell-ring')} 직원 호출</h2><p>가까운 직원에게 도움이 필요하다고 말씀해 주세요.</p><p class="cap">시연용이라 직원에게 알림이 가지는 않아요.</p><div class="pair"><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>`, 'help'); },
   editItem: (_, el) => { const i = S.items.find((x) => x.id === +el.dataset.id); S.opt = { pid: i.pid, temp: i.temp, qty: i.qty, opts: { ...i.opts }, editId: i.id }; show('opt', 'touch'); },
   cancelEdit: () => { S.opt = null; show('review', 'touch'); },
   home: () => (S.items.length ? open('<h2>주문을 끝낼까요?</h2><p>담은 메뉴가 모두 지워져요.</p><div class="pair"><button class="btn btn-secondary" data-a="reset">주문 종료하기</button><button class="btn btn-primary" data-a="close">계속 주문하기</button></div>', 'order-cancel') : reset()),
