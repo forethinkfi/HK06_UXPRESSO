@@ -102,7 +102,10 @@ const PAY_ICONS = { card: 'credit-card', appcard: 'qr-code', mobilegift: 'gift',
 const PAY_LABEL = { card: ['카드 결제', '삼성페이'], appcard: ['앱카드', 'QR·바코드'], mobilegift: ['모바일 상품권', '교환권·금액권'] };
 // 로고마다 비율이 달라 눈에 보이는 크기를 맞춘 표시 크기 [너비, 높이]. 원본은 변형하지 않는다(비율 유지)
 const LOGO_SIZE = { kakao: [116, 48], naver: [120, 40], payco: [128, 30], zero: [124, 28], paybook: [132, 31], hana: [56, 56], kbpay: [56, 56], sol: [56, 56], daangn: [101, 46], mpoint: [56, 56], cjgift: [144, 27], megacoupon: [140, 36], prepaid: [140, 36], kt: [124, 20], tmem: [128, 20], cjone: [110, 30], kia: [150, 14], uju: [98, 36] };
-const mark = (id) => `<span class="mark${LOGOS[id] ? ' has-logo' : ''}${WHITE_LOGOS.includes(id) ? ' dark' : ''}">${LOGOS[id] ? `<img src="${LOGOS[id]}" alt="" width="${LOGO_SIZE[id][0]}" height="${LOGO_SIZE[id][1]}">` : icon(PAY_ICONS[id] || 'smartphone')}</span>`;
+// 첫 화면에서 로고를 메모리(blob)에 담아 둔다. 주문 중 서버 연결이 끊겨도 결제 화면의 로고가 남는다
+const logoCache = {};
+for (const path of new Set(Object.values(LOGOS))) fetch(path).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => { logoCache[path] = URL.createObjectURL(b); }).catch(() => {});
+const mark = (id) => `<span class="mark${LOGOS[id] ? ' has-logo' : ''}${WHITE_LOGOS.includes(id) ? ' dark' : ''}">${LOGOS[id] ? `<img src="${logoCache[LOGOS[id]] || LOGOS[id]}" data-logo="${LOGOS[id]}" alt="" width="${LOGO_SIZE[id][0]}" height="${LOGO_SIZE[id][1]}">` : icon(PAY_ICONS[id] || 'smartphone')}</span>`;
 
 const OPTION_TITLE = { shot: '샷 추가', syrup: '시럽 추가', ice: '얼음 양' };
 const OPTION_HELP = { shot: '커피를 더 진하게 드시고 싶을 때 선택하세요.' };

@@ -233,7 +233,7 @@ h2{font-size:32px;line-height:44px;font-weight:600}
 .mark img{object-fit:contain;max-width:100%}
 /* 흰색 로고는 같은 크기의 검은 칩 위에 */
 .mark.dark img{box-sizing:content-box;background:var(--black);border-radius:var(--r-xs);padding:8px 10px}
-.mark.dark img[src$="uju.png"]{padding:5px 16px}
+.mark.dark img[data-logo$="uju.png"]{padding:5px 16px}
 .mark svg.lucide{width:48px;height:48px}
 .tile.big .mark{width:72px;flex:none}
 .tile small{font-size:24px;line-height:32px;font-weight:400;color:var(--gray-70)}
